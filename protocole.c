@@ -11,6 +11,10 @@ void req_inscription(struct inscription req,uint8_t *buf,ssize_t *taille){
     memcpy(buf+*taille,&codereq,sizeof(codereq));//copie pcq on peut pas envoyer une structure directement
     *taille+=sizeof(codereq);
 
+    uint16_t zeros=htons(req.zeros);
+    memcpy(*buf+*taille,&zeros,sizeof(zeros));
+    *taille+=sizeof(zeros);
+
     memcpy(buf+*taille,req.nom,sizeof(req.nom));
     *taille+=sizeof(req.nom);
     memcpy(buf+*taille,req.cle,sizeof(req.cle));
@@ -20,7 +24,5 @@ void req_inscription(struct inscription req,uint8_t *buf,ssize_t *taille){
     memcpy(*buf+*taille,&portudp,sizeof(portudp));
     *taille+=sizeof(portudp);
 
-    uint16_t zeros=htons(req.zeros);
-    memcpy(*buf+*taille,&zeros,sizeof(zeros));
-    *taille+=sizeof(zeros);
+    
 }
