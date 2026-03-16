@@ -5,6 +5,7 @@
 
 struct inscription {
     uint16_t codereq;
+    uint16_t zeros;
     char nom[10];//pseudo
     char cle[113]; //cle publique
     uint16_t port_udp; 
