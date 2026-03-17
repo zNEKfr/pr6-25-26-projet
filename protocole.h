@@ -9,6 +9,7 @@ struct inscription {
     uint16_t codereq;
     char nom[10];//pseudo
     char cle[113]; //cle publique
+    //uint16_t portudp; voir si on garde ça (voir msg prof matrix)
 };
 
 struct reponse_inscription {
