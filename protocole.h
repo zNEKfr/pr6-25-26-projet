@@ -46,18 +46,19 @@ void prep_billet(uint16_t id_groupe, char *msg, uint16_t id_user, uint8_t *buffe
 
     int offset = 0;
 
-    memcpy(buffer + offset, &CODEREQ, 2);
-    offset += 2; 
-    memcpy(buffer + offset, &ID, 2);
-    offset += 2; 
+    memcpy(buffer + offset, &CODEREQ, sizeof(uint16_t));
+    offset += sizeof(uint16_t);
 
-    memcpy(buffer + offset, &IDG, 2);
-    offset += 2; 
-    memcpy(buffer + offset, &ZEROS, 2);
-    offset += 2;
+    memcpy(buffer + offset, &ID, sizeof(uint16_t));
+    offset += sizeof(uint16_t);
 
-    memcpy(buffer + offset, &LEN, 2);
-    offset += 2;
+    memcpy(buffer + offset, &IDG, sizeof(uint16_t));
+    offset += sizeof(uint16_t);
+    memcpy(buffer + offset, &ZEROS, sizeof(uint16_t));
+    offset += sizeof(uint16_t);
+
+    memcpy(buffer + offset, &LEN, sizeof(uint16_t));
+    offset += sizeof(uint16_t);
 
     memcpy(buffer + offset, msg, strlen(msg));
     offset += strlen(msg);

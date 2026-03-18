@@ -19,11 +19,10 @@ void *ecouter_notif(void *arg) {
 
     struct ipv6_mreq groupe;
     inet_pton(AF_INET6, "ff12::1", &groupe.ipv6mr_multiaddr);
-    groupe.ipv6mr_interface = 0; // os chosi interface reseau
+    groupe.ipv6mr_interface = 0; 
     if (setsockopt(sock_udp, IPPROTO_IPV6, IPV6_JOIN_GROUP, &groupe, sizeof(groupe)) < 0) {
         perror("err abonnement grp multicast");
     }
-
 
     while(1) {
         char buffer[512];
@@ -31,8 +30,10 @@ void *ecouter_notif(void *arg) {
         socklen_t len = sizeof(adr_emetteur);
         
         int n = recvfrom(sock_udp, buffer, sizeof(buffer) - 1, 0, (struct sockaddr *)&adr_emetteur, &len);
-        buffer[n] = '\0'; 
-        printf("\n[notification] : %s\n", buffer);
+        if (n > 0) {
+            buffer[n] = '\0'; 
+            printf("\n[notification] : %s\n", buffer);
+        }
     }
     return NULL;
 }
@@ -49,16 +50,16 @@ int main() {
     connect(sock, (struct sockaddr *)&adr_serv, sizeof(adr_serv));
 
     struct inscription ma_req;
-    ma_req.codereq = htons(REQ_INSCRIPTION);
-    strncpy(ma_req.nom, "mkn", 10);
-    memset(ma_req.cle, 0, 113); 
+    ma_req.CODEREQ = htons(REQ_INSCRIPTION);
+    strncpy(ma_req.NOM, "mkn", 10);
+    memset(ma_req.CLE, 0, 113); 
     send(sock, &ma_req, sizeof(ma_req), 0);
 
     struct reponse_inscription res;
     recv(sock, &res, sizeof(struct reponse_inscription), 0);
 
-    uint16_t mon_id = ntohs(res.idClient);
-    int port_udp_recu = ntohs(res.port_udp); // on recupere le port udp
+    uint16_t mon_id = ntohs(res.ID);
+    int port_udp_recu = ntohs(res.PORTUDP); 
     printf("inscription reussi, id : %d\n", mon_id);
 
     close(sock);
@@ -70,22 +71,22 @@ int main() {
     connect(sock2, (struct sockaddr *)&adr_serv, sizeof(adr_serv));
 
     struct creer_groupe req_gp;
-    req_gp.codereq = htons(REQ_CREER_GROUPE);
-    req_gp.idClient = htons(mon_id); 
-    strncpy(req_gp.nom_groupe, "nom", 10);
+    req_gp.CODEREQ = htons(REQ_CREER_GROUPE);
+    req_gp.ID = htons(mon_id); 
+    strncpy(req_gp.NOMG, "nom", 10);
 
     send(sock2, &req_gp, sizeof(struct creer_groupe), 0);
 
-    struct reponse_groupe res_gp;
-    recv(sock2, &res_gp, sizeof(struct reponse_groupe), 0);
+    struct reponse_creer_groupe res_gp;
+    recv(sock2, &res_gp, sizeof(struct reponse_creer_groupe), 0);
 
     printf(" le groupe a ete cree + addr multicast recue\n");
     
     close(sock2);
-    printf("client attend  des notifications...\n");
+    printf("client attend des notifications...\n");
 
     while (1) {
-        sleep(1); // garde client actif pr les notifs 
-    } // peut changer par pthread_join 
+        sleep(1); 
+    } 
     return 0;
 }

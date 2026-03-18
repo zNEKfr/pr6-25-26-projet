@@ -29,33 +29,32 @@ int main() {
         if (code == REQ_INSCRIPTION) {
             struct inscription req;
             recv(sock_client, &req, sizeof(struct inscription), 0);
-            req.nom[9] = '\0';
-            printf("nvelle inscription : %s\n", req.nom);
+            req.NOM[9] = '\0';
+            printf("nvelle inscription : %s\n", req.NOM);
 
             struct reponse_inscription res;
-            res.codereq = htons(REP_INSCRIPTION);
-            res.idClient = htons(123); 
-            res.port_udp = htons(8888); // port udp de test
-            memset(res.cle, 0, 113);
+            res.CODEREQ = htons(REP_INSCRIPTION);
+            res.ID = htons(123); 
+            res.PORTUDP = htons(8888); 
+            memset(res.CLE, 0, 113);
             send(sock_client, &res, sizeof(struct reponse_inscription), 0);
         } 
         else if (code == REQ_CREER_GROUPE) {
             struct creer_groupe req_gp;
             recv(sock_client, &req_gp, sizeof(struct creer_groupe), 0);
-            req_gp.nom_groupe[9] = '\0';
-            printf("creation du groupe : %s par l'id %d\n", req_gp.nom_groupe, ntohs(req_gp.idClient));
+            req_gp.NOMG[9] = '\0';
+            printf("creation du groupe : %s par l'id %d\n", req_gp.NOMG, ntohs(req_gp.ID));
 
-            struct reponse_groupe res_gp;
-            res_gp.codereq = htons(REP_CREER_GROUPE);
-            res_gp.idClient = req_gp.idClient;
-            inet_pton(AF_INET6, "ff12::1", res_gp.adr_multicast);
-            send(sock_client, &res_gp, sizeof(struct reponse_groupe), 0);
+            struct reponse_creer_groupe res_gp;
+            res_gp.CODEREQ = htons(REP_CREER_GROUPE);
+            res_gp.IDG = htons(456); 
+            send(sock_client, &res_gp, sizeof(struct reponse_creer_groupe), 0);
 
             int s_udp = socket(AF_INET6, SOCK_DGRAM, 0);
             struct sockaddr_in6 dest_udp;
             memset(&dest_udp, 0, sizeof(dest_udp));
             dest_udp.sin6_family = AF_INET6;
-            dest_udp.sin6_port = htons(8888); // mm port que dans la reponse
+            dest_udp.sin6_port = htons(8888); 
             inet_pton(AF_INET6, "::1", &dest_udp.sin6_addr);
 
             char msg[] = "grp enregistre sur le serveur";
