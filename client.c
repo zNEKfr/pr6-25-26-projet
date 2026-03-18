@@ -9,13 +9,21 @@ void *ecouter_notif(void *arg) {
     int port = *(int *)arg;
     int sock_udp = socket(AF_INET6, SOCK_DGRAM, 0);
 
-    struct sockaddr_in6 adr_udp;
+    struct sockaddr_in6 adr_udp; 
     memset(&adr_udp, 0, sizeof(adr_udp));
     adr_udp.sin6_family = AF_INET6;
     adr_udp.sin6_port = htons(port);
     adr_udp.sin6_addr = in6addr_any;
 
     bind(sock_udp, (struct sockaddr *)&adr_udp, sizeof(adr_udp));
+
+    struct ipv6_mreq groupe;
+    inet_pton(AF_INET6, "ff12::1", &groupe.ipv6mr_multiaddr);
+    groupe.ipv6mr_interface = 0; // os chosi interface reseau
+    if (setsockopt(sock_udp, IPPROTO_IPV6, IPV6_JOIN_GROUP, &groupe, sizeof(groupe)) < 0) {
+        perror("err abonnement grp multicast");
+    }
+
 
     while(1) {
         char buffer[512];
