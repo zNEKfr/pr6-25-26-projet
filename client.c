@@ -85,8 +85,27 @@ int main() {
     close(sock2);
     printf("client attend des notifications...\n");
 
-    while (1) {
-        sleep(1); 
-    } 
+    char tampon[512];
+    printf("entrez votre message ou  faites ctrl+D pour quitter :\n");
+
+    while (fgets(tampon, sizeof(tampon), stdin) != NULL) {
+        tampon[strcspn(tampon, "\n")] = '\0';
+
+        if (strlen(tampon) > 0) {// alors on poste un billet
+            uint8_t bufferBillet[512];
+            int lenBillet=0;
+            prep_billet(res_gp.IDG, tampon, mon_id, bufferBillet, &lenBillet);
+            int sock_billet = socket(AF_INET6, SOCK_STREAM, 0);
+            
+            if (connect(sock_billet, (struct sockaddr *)&adr_serv, sizeof(adr_serv)) == 0) {
+                send(sock_billet, bufferBillet, lenBillet, 0);
+                close(sock_billet);
+            } else {
+                perror("err de connexion pour poster le billet");
+            }
+    }
+
+    printf("fermeture du client\n"); 
     return 0;
+}
 }
