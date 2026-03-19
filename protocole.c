@@ -28,25 +28,25 @@ void prep_billet(uint16_t id_groupe, char *msg, uint16_t id_user, uint8_t *buffe
     uint16_t ZEROS = 0;                        
     uint16_t LEN = htons((uint16_t)strlen(msg)); 
 
-    int offset = 0;
+    int i = 0;
 
-    memcpy(buffer + offset, &CODEREQ, sizeof(uint16_t));
-    offset += sizeof(uint16_t);
+    memcpy(buffer + i, &CODEREQ, sizeof(uint16_t));
+    i += sizeof(uint16_t);
 
-    memcpy(buffer + offset, &ID, sizeof(uint16_t));
-    offset += sizeof(uint16_t);
+    memcpy(buffer + i, &ID, sizeof(uint16_t));
+    i += sizeof(uint16_t);
 
-    memcpy(buffer + offset, &IDG, sizeof(uint16_t));
-    offset += sizeof(uint16_t);
+    memcpy(buffer + i, &IDG, sizeof(uint16_t));
+    i += sizeof(uint16_t);
 
-    memcpy(buffer + offset, &ZEROS, sizeof(uint16_t));
-    offset += sizeof(uint16_t);
+    memcpy(buffer + i, &ZEROS, sizeof(uint16_t));
+    i += sizeof(uint16_t);
 
-    memcpy(buffer + offset, &LEN, sizeof(uint16_t));
-    offset += sizeof(uint16_t);
+    memcpy(buffer + i, &LEN, sizeof(uint16_t));
+    i += sizeof(uint16_t);
 
-    memcpy(buffer + offset, msg, strlen(msg));
-    offset += strlen(msg);
+    memcpy(buffer + i, msg, strlen(msg));
+    i += strlen(msg);
 
     *lenTotal = offset; 
 }
