@@ -8,7 +8,7 @@
 
 
 struct inscription {
-    uint16_t codereq;
+    uint16_t CODEREQ;
     char NOM[10];
     char CLE[113]; //cle publique 
     //uint16_t portudp;

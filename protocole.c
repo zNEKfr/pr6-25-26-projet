@@ -7,14 +7,14 @@
 void req_inscription(struct inscription req,uint8_t *buf,ssize_t *taille){
     *taille=0;
 
-    uint16_t codereq=htons(req.codereq<<11);//bits suivants seront 0 par defaut
+    uint16_t codereq=htons(req.CODEREQ<<11);//bits suivants seront 0 par defaut
     memcpy(buf+*taille,&codereq,sizeof(codereq));//copie pcq on peut pas envoyer une structure directement
     *taille+=sizeof(codereq);
 
-    memcpy(buf+*taille,req.nom,sizeof(req.nom));
-    *taille+=sizeof(req.nom);
-    memcpy(buf+*taille,req.cle,sizeof(req.cle));
-    *taille+=sizeof(req.cle);
+    memcpy(buf+*taille,req.NOM,sizeof(req.NOM));
+    *taille+=sizeof(req.NOM);
+    memcpy(buf+*taille,req.CLE,sizeof(req.CLE));
+    *taille+=sizeof(req.CLE);
 
     //uint16_t portudp=htons(req.port_udp);
     //memcpy(buf+*taille,&portudp,sizeof(portudp));
@@ -48,5 +48,6 @@ void prep_billet(uint16_t id_groupe, char *msg, uint16_t id_user, uint8_t *buffe
     memcpy(buffer + i, msg, strlen(msg));
     i += strlen(msg);
 
-    *lenTotal = offset; 
+    *lenTotal = i; 
 }
+

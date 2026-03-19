@@ -22,9 +22,12 @@ int main() {
         socklen_t len = sizeof(adr_client);
         int sock_client = accept(sock_ecoute, (struct sockaddr *)&adr_client, &len);
 
-        uint16_t code;
-        recv(sock_client, &code, sizeof(uint16_t), MSG_PEEK); 
-        code = ntohs(code);
+        uint16_t entete;
+        recv(sock_client, &entete, sizeof(uint16_t), MSG_PEEK); 
+        entete = ntohs(entete);
+
+        uint16_t code=entete>>11;
+        uint16_t idg_recu=entete & 0x07FF;
 
         if (code == REQ_INSCRIPTION) {
             struct inscription req;
@@ -60,6 +63,28 @@ int main() {
             char msg[] = "grp enregistre sur le serveur";
             sendto(s_udp, msg, strlen(msg), 0, (struct sockaddr *)&dest_udp, sizeof(dest_udp));
             close(s_udp);
+        } else if (code== REQ_POSTER_BILLET){
+            uint16_t entete, idg_be, len_be;
+            uint16_t idu, idg, len;
+
+            recv(sock_client,&entete,sizeof(entete),0);
+            entete=ntohs(entete);
+            idu=entete & 0x07FF;
+
+            recv(sock_client,&idg_be,sizeof(idg_be),0);
+            idg_be=ntohs(idg_be);
+            idg=idg_be>>5;
+
+            recv(sock_client,&len_be,sizeof(len_be),0);
+            len=ntohs(len_be);
+
+            char msg[512];
+            memset(msg,0,sizeof(msg));
+            int taille=(len <sizeof(msg)-1) ? len:sizeof(msg)-1;
+            recv(sock_client,msg,taille,0);
+
+            printf("réception billet de l'id %u du groupe %u.\n message : %s\n",idu,idg,msg);
+
         }
 
         close(sock_client);
