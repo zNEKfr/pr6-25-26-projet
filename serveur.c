@@ -5,6 +5,8 @@
 #include <arpa/inet.h>
 #include "protocole.h"
 
+uint16_t cmpte_billets=0;//ptet pas la meilleure solution pr compteur billet (id)
+
 int main() {
     int sock_ecoute = socket(AF_INET6, SOCK_STREAM, 0);
     
@@ -85,6 +87,15 @@ int main() {
 
             printf("réception billet de l'id %u du groupe %u.\n message : %s\n",idu,idg,msg);
 
+            uint16_t numb=cmpte_billets;
+            cmpte_billets++;
+            uint16_t rep_ligne1=htons((13<<11)| (idg & 0x07FF));
+            uint16_t rep_numb=htons(numb);
+
+            uint8_t buf_rep[4];
+            memcpy(buf_rep,&rep_ligne1,sizeof(rep_ligne1));
+            memcpy(buf_rep+2,&rep_numb,sizeof(rep_numb));
+            send(sock_client,buf_rep,4,0);
         }
 
         close(sock_client);
