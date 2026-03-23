@@ -51,10 +51,18 @@ int main() {
 
     struct inscription ma_req;
     ma_req.CODEREQ = htons(REQ_INSCRIPTION);
-    strncpy(ma_req.NOM, "mkn", 10);
+    printf("entrez votre pseudo : ");
+    memset(ma_req.NOM,0,10);
+    if(fgets(ma_req.NOM,10,stdin)!=NULL){
+        ma_req.NOM[strcspn(ma_req.NOM,"\n")]='\0';
+    }
     memset(ma_req.CLE, 0, 113); 
-    send(sock, &ma_req, sizeof(ma_req), 0);
 
+    uint8_t buf_req[125];
+    ssize_t taille_req;
+    req_inscription(ma_req,buf_req,&taille_req);
+    send(sock,buf_req,taille_req,0);
+    
     struct reponse_inscription res;
     recv(sock, &res, sizeof(struct reponse_inscription), 0);
 

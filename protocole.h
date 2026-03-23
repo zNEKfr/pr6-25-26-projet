@@ -10,7 +10,7 @@
 struct inscription {
     uint16_t CODEREQ;
     char NOM[10];
-    char CLE[113]; //cle publique 
+    char CLE[113];  
     //uint16_t portudp;
 };
 
@@ -39,3 +39,4 @@ struct notification {
 
 void prep_billet(uint16_t id_groupe, char *msg, uint16_t id_user, uint8_t *buffer, int *lenTotal);
 
+void req_inscription(struct inscription req,uint8_t *buf,ssize_t *taille);
