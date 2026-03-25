@@ -4,6 +4,8 @@
 #include <unistd.h>
 #include <arpa/inet.h>
 #include "protocole.h"
+#include "protocole.h"
+#include "historique.h" 
 
 uint16_t cmpte_billets=0;//ptet pas la meilleure solution pr compteur billet (id)
 
@@ -88,7 +90,8 @@ int main() {
             recv(sock_client, msg, taille_a_lire, 0);
 
             printf("reception billet de l'id %u pour le grp %u : %s\n", id_user, id_groupe, msg);
-
+            enregistrerMessage(id_user, id_groupe, msg, len);
+            
             uint16_t rep_code = htons(REP_POSTER_BILLET);
             uint16_t rep_idg = htons(id_groupe);
             uint16_t rep_numb = htons(cmpte_billets++);
