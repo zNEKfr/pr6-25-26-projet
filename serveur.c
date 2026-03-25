@@ -65,37 +65,42 @@ int main() {
             char msg[] = "grp enregistre sur le serveur";
             sendto(s_udp, msg, strlen(msg), 0, (struct sockaddr *)&dest_udp, sizeof(dest_udp));
             close(s_udp);
-        } else if (code== REQ_POSTER_BILLET){
-            uint16_t entete, idg_be, len_be;
-            uint16_t idu, idg, len;
+        } else if (code == REQ_POSTER_BILLET) {
+            uint16_t id_user_be, id_groupe_be, zeros_be, len_be;
+            uint16_t id_user, id_groupe, len;
 
-            recv(sock_client,&entete,sizeof(entete),0);
-            entete=ntohs(entete);
-            idu=entete & 0x07FF;
+            uint16_t code_poubelle;
+            recv(sock_client, &code_poubelle, sizeof(uint16_t), 0); 
 
-            recv(sock_client,&idg_be,sizeof(idg_be),0);
-            idg_be=ntohs(idg_be);
-            idg=idg_be>>5;
+            recv(sock_client, &id_user_be, sizeof(uint16_t), 0);
+            id_user = ntohs(id_user_be);
 
-            recv(sock_client,&len_be,sizeof(len_be),0);
-            len=ntohs(len_be);
+            recv(sock_client, &id_groupe_be, sizeof(uint16_t), 0);
+            id_groupe = ntohs(id_groupe_be);
+
+            recv(sock_client, &zeros_be, sizeof(uint16_t), 0);
+            recv(sock_client, &len_be, sizeof(uint16_t), 0);
+            len = ntohs(len_be);
 
             char msg[512];
-            memset(msg,0,sizeof(msg));
-            int taille=(len <sizeof(msg)-1) ? len:sizeof(msg)-1;
-            recv(sock_client,msg,taille,0);
+            memset(msg, 0, sizeof(msg));
+            int taille_a_lire = (len < sizeof(msg) - 1) ? len : sizeof(msg) - 1;
+            recv(sock_client, msg, taille_a_lire, 0);
 
-            printf("réception billet de l'id %u du groupe %u.\n message : %s\n",idu,idg,msg);
+            printf("reception billet de l'id %u pour le grp %u : %s\n", id_user, id_groupe, msg);
 
-            uint16_t numb=cmpte_billets;
-            cmpte_billets++;
-            uint16_t rep_ligne1=htons((13<<11)| (idg & 0x07FF));
-            uint16_t rep_numb=htons(numb);
+            uint16_t rep_code = htons(REP_POSTER_BILLET);
+            uint16_t rep_idg = htons(id_groupe);
+            uint16_t rep_numb = htons(cmpte_billets++);
+            uint16_t rep_zeros = 0;
 
-            uint8_t buf_rep[4];
-            memcpy(buf_rep,&rep_ligne1,sizeof(rep_ligne1));
-            memcpy(buf_rep+2,&rep_numb,sizeof(rep_numb));
-            send(sock_client,buf_rep,4,0);
+            uint8_t buf_rep[8]; 
+            memcpy(buf_rep, &rep_code, 2);
+            memcpy(buf_rep + 2, &rep_idg, 2);
+            memcpy(buf_rep + 4, &rep_numb, 2);
+            memcpy(buf_rep + 6, &rep_zeros, 2);
+            
+            send(sock_client, buf_rep, 8, 0);
         }
 
         close(sock_client);
