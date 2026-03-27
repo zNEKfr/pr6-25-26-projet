@@ -86,6 +86,7 @@ int main() {
             char msg[] = "grp enregistre sur le serveur";
             sendto(s_udp, msg, strlen(msg), 0, (struct sockaddr *)&dest_udp, sizeof(dest_udp));
             close(s_udp);
+            
         } else if (code == REQ_POSTER_BILLET) {
             uint16_t id_user_be, id_groupe_be, zeros_be, len_be;
             uint16_t id_user, id_groupe, len;
@@ -110,7 +111,6 @@ int main() {
 
             printf("reception billet de l'id %u pour le grp %u : %s\n", id_user, id_groupe, msg);
             enregistrerMessage(id_user, id_groupe, msg, len);
-            envoyer_notif_billet (id_groupe);
             uint16_t rep_code = htons(REP_POSTER_BILLET);
             uint16_t rep_idg = htons(id_groupe);
             uint16_t rep_numb = htons(cmpte_billets++);

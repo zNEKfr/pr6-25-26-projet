@@ -16,9 +16,6 @@ void req_inscription(struct inscription req,uint8_t *buf,ssize_t *taille){
     memcpy(buf+*taille,req.CLE,sizeof(req.CLE));
     *taille+=sizeof(req.CLE);
 
-    //uint16_t portudp=htons(req.port_udp);
-    //memcpy(buf+*taille,&portudp,sizeof(portudp));
-    //*taille+=sizeof(portudp);
 }
 
 void prep_billet(uint16_t id_groupe, char *msg, uint16_t id_user, uint8_t *buffer, int *lenTotal) {

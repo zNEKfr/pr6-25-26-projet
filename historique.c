@@ -24,7 +24,3 @@ void enregistrerMessage(uint16_t auteur, uint16_t groupe, const char* contenu, u
     compteurMessages++;
 }
 
-int recupererMessage(uint16_t groupe, uint16_t numero, uint16_t reponse, struct MessageStocke* destination) {
-    // faudrai l'implementer 
-    return 0;
-}
