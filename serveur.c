@@ -15,14 +15,14 @@ void envoyer_notif_billet(uint16_t id_groupe) {
     struct sockaddr_in6 dest;
     memset(&dest, 0, sizeof(dest));
     dest.sin6_family = AF_INET6;
-    dest.sin6_port = htons(8888); /
+    dest.sin6_port = htons(8888); 
     inet_pton(AF_INET6, "ff12::1", &dest.sin6_addr); 
 
     uint16_t paquet[2];
     paquet[0] = htons(18); 
     paquet[1] = htons(id_groupe); 
 
-    sendto(s_udp, paquet, sizeof(paquet), 0, (struct sockaddr *)&dest, sizeof(dest)); // Envoi [cite: 1014]
+    sendto(s_udp, paquet, sizeof(paquet), 0, (struct sockaddr *)&dest, sizeof(dest));
     close(s_udp);
 }
 
@@ -110,6 +110,7 @@ int main() {
             recv(sock_client, msg, taille_a_lire, 0);
 
             printf("reception billet de l'id %u pour le grp %u : %s\n", id_user, id_groupe, msg);
+            envoyer_notif_billet(id_groupe);
             enregistrerMessage(id_user, id_groupe, msg, len);
             uint16_t rep_code = htons(REP_POSTER_BILLET);
             uint16_t rep_idg = htons(id_groupe);

@@ -1,4 +1,5 @@
 #include <stdint.h>
+
 #define REQ_INSCRIPTION 1
 #define REP_INSCRIPTION 2
 #define REQ_CREER_GROUPE 3
