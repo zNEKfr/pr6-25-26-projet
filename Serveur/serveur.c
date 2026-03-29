@@ -26,7 +26,7 @@ void envoyer_notif_billet(uint16_t id_groupe) {
     close(s_udp);
 }
 
-
+//Pour l'instant un seul client -> il faudra mettre en place des threads pour pouvoir gerer plusieurs clients en simultané
 
 int main() {
     int sock_ecoute = socket(AF_INET6, SOCK_STREAM, 0);
@@ -43,7 +43,7 @@ int main() {
     while(1) {
         struct sockaddr_in6 adr_client;
         socklen_t len = sizeof(adr_client);
-        int sock_client = accept(sock_ecoute, (struct sockaddr *)&adr_client, &len);
+        int sock_client = accept(sock_ecoute, (struct sockaddr *)&adr_client, &len); // quand on fera le multi client -> à stocker dans un tableau
 
         uint16_t entete;
         recv(sock_client, &entete, sizeof(uint16_t), MSG_PEEK); 
@@ -51,7 +51,7 @@ int main() {
 
         uint16_t code=entete>>11;
         uint16_t idg_recu=entete & 0x07FF;
-
+        
         if (code == REQ_INSCRIPTION) {
             struct inscription req;
             recv(sock_client, &req, sizeof(struct inscription), 0);
@@ -126,7 +126,7 @@ int main() {
             send(sock_client, buf_rep, 8, 0);
         }
 
-        close(sock_client);
+        close(sock_client); //Si on change l'implémentation du client avec plusieurs sockets il ne faut pas fermer.
     }
     return 0;
 }

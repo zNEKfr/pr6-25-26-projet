@@ -5,6 +5,7 @@
 #include <pthread.h> 
 #include "protocole.h"
 
+//Méthode permettant de recevoir les notifications via la connexion udp. 
 void *ecouter_notif(void *arg) {
     int port = *(int *)arg;
     int sock_udp = socket(AF_INET6, SOCK_DGRAM, 0);
@@ -15,8 +16,8 @@ void *ecouter_notif(void *arg) {
     adr_udp.sin6_port = htons(port);
     adr_udp.sin6_addr = in6addr_any;
 
-    bind(sock_udp, (struct sockaddr *)&adr_udp, sizeof(adr_udp));
-
+    bind(sock_udp, (struct sockaddr *)&adr_udp, sizeof(adr_udp)); // par ce qu'on ne veut pas être sur un port attribué par défaut
+    //abonnement au groupe
     struct ipv6_mreq groupe;
     inet_pton(AF_INET6, "ff12::1", &groupe.ipv6mr_multiaddr);
     groupe.ipv6mr_interface = 0; 
@@ -37,18 +38,22 @@ void *ecouter_notif(void *arg) {
     }
     return NULL;
 }
+//Comprendre pourquoi plusieurs sockets utilisés ?
 
 int main() {
+    //Connexion du client au serveur en ip6 pour le début de session
     int sock = socket(AF_INET6, SOCK_STREAM, 0);
-
     struct sockaddr_in6 adr_serv;
     memset(&adr_serv, 0, sizeof(adr_serv));
     adr_serv.sin6_family = AF_INET6;
     adr_serv.sin6_port = htons(7777);
     inet_pton(AF_INET6, "::1", &adr_serv.sin6_addr); 
-
     connect(sock, (struct sockaddr *)&adr_serv, sizeof(adr_serv));
 
+    /*Inscription du client :
+        Protocole code 1
+        Préparation de la requête avec la méthode req_inscription
+    */
     struct inscription ma_req;
     ma_req.CODEREQ = htons(REQ_INSCRIPTION);
     printf("entrez votre pseudo : ");
@@ -62,22 +67,25 @@ int main() {
     ssize_t taille_req;
     req_inscription(ma_req,buf_req,&taille_req);
     send(sock,buf_req,taille_req,0);
-    
+    /*Réponse du serveur inscription:
+        Protocole code 2
+        Récup de l'id et du port de notification
+    */
     struct reponse_inscription res;
     recv(sock, &res, sizeof(struct reponse_inscription), 0);
-
     uint16_t mon_id = ntohs(res.ID);
-    int port_udp_recu = ntohs(res.PORTUDP); 
+    int port_udp_recu = ntohs(res.PORTUDP); //port
     printf("inscription reussi, id : %d\n", mon_id);
 
     close(sock);
-
-    pthread_t thread_id;
-    pthread_create(&thread_id, NULL, ecouter_notif, &port_udp_recu);
+    //Thread d'écoute de notification 
+    pthread_t threadNotif_id;
+    pthread_create(&threadNotif_id, NULL, ecouter_notif, &port_udp_recu); 
 
     int sock2 = socket(AF_INET6, SOCK_STREAM, 0);
     connect(sock2, (struct sockaddr *)&adr_serv, sizeof(adr_serv));
 
+    //creation d'un groupe
     struct creer_groupe req_gp;
     req_gp.CODEREQ = htons(REQ_CREER_GROUPE);
     req_gp.ID = htons(mon_id); 
@@ -93,6 +101,7 @@ int main() {
     close(sock2);
     printf("client attend des notifications...\n");
 
+    //Préparation de l'envoie d'un message par le client
     char tampon[512];
     printf("entrez votre message ou  faites ctrl+D pour quitter :\n");
 
