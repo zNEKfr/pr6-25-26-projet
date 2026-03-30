@@ -44,6 +44,10 @@ struct notification {
     uint16_t CODEREQ;  
     uint16_t IDG;
 };
+struct notif_config{
+    uint16_t port;
+    uint8_t addr[16];
+};
 
 void prep_billet(uint16_t id_groupe, char *msg, uint16_t id_user, uint8_t *buffer, int *lenTotal);
 

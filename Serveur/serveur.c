@@ -18,9 +18,7 @@ void envoyer_notif_billet(uint16_t id_groupe) {
     dest.sin6_family = AF_INET6;
     dest.sin6_port = htons(555); 
     inet_pton(AF_INET6, ipmadr, &dest.sin6_addr); 
-
     uint16_t paquet=htons((REP_NOTIF_BILLET <<11)| id_groupe); 
-
     sendto(s_udp, &paquet, sizeof(paquet), 0, (struct sockaddr *)&dest, sizeof(dest));
     close(s_udp);
 }
@@ -76,7 +74,7 @@ int main() {
             res_gp.TETE=htons(REP_CREER_GROUPE<<11|idgroupe);
             res_gp.PORTMDIFF=htons(555);
             char ipmadr[40];
-            sprintf(ipmadr, "ff02::%x", idgroupe);
+            sprintf(ipmadr, "ff02::%x", idgroupe); //création d'une nouvelle ip de multi-adressage pour le nouveau groupe crée
             inet_pton(AF_INET6,ipmadr,res_gp.IPMDADRR);
             send(sock_client, &res_gp, sizeof(struct reponse_creer_groupe), 0);
 

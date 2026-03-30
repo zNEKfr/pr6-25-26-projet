@@ -2,24 +2,30 @@
 #include <string.h>
 #include <unistd.h>
 #include <arpa/inet.h>
+#include <errno.h>
 #include <pthread.h> 
 #include "protocole.h"
 
-//Méthode permettant de recevoir les notifications via la connexion udp. 
+//Méthode permettant de recevoir les notifications de groupe via la connexion udp. 
 void *ecouter_notif(void *arg) {
-    int port = *(int *)arg;
+    struct notif_config ip_port = *(struct notif_config *) arg;
+    int port = ip_port.port;
     int sock_udp = socket(AF_INET6, SOCK_DGRAM, 0);
-
+    free(arg);
     struct sockaddr_in6 adr_udp; 
     memset(&adr_udp, 0, sizeof(adr_udp));
     adr_udp.sin6_family = AF_INET6;
     adr_udp.sin6_port = htons(port);
     adr_udp.sin6_addr = in6addr_any;
+    int yes = 1;
+    int r = setsockopt(sock_udp, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes)); //SO_REUSEADDR à utiliser pour avoir plusieurs clients depuis la même ip
+    if(r < 0)
+    fprintf(stderr , "échec de setsockopt() : (%d)\n", errno);
 
     bind(sock_udp, (struct sockaddr *)&adr_udp, sizeof(adr_udp)); // par ce qu'on ne veut pas être sur un port attribué par défaut
     //abonnement au groupe
     struct ipv6_mreq groupe;
-    inet_pton(AF_INET6, "ff12::1", &groupe.ipv6mr_multiaddr);
+    memcpy(&groupe.ipv6mr_multiaddr, ip_port.addr, 16);    
     groupe.ipv6mr_interface = 0; 
     if (setsockopt(sock_udp, IPPROTO_IPV6, IPV6_JOIN_GROUP, &groupe, sizeof(groupe)) < 0) {
         perror("err abonnement grp multicast");
@@ -97,8 +103,11 @@ int main() {
     uint16_t tete_rep_groupe=ntohs(res_gp.TETE);
     uint16_t opcodegroupe=tete_rep_groupe>>11;
     uint16_t idggroupe = tete_rep_groupe & 0x07FF;
-
-    pthread_create(&threadNotif_id, NULL, ecouter_notif, &port_udp_recu); 
+    //configuration des notifications de groupe reçu par le client
+    struct notif_config *notif=malloc(sizeof(struct notif_config));
+    notif->port = ntohs(res_gp.PORTMDIFF);;
+    memcpy(notif->addr, res_gp.IPMDADRR, 16);
+    pthread_create(&threadNotif_id, NULL, ecouter_notif, notif); 
 
     printf(" le groupe a ete cree + addr multicast recue\n");
     
