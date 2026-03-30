@@ -16,11 +16,10 @@ void envoyer_notif_billet(uint16_t id_groupe) {
     memset(&dest, 0, sizeof(dest));
     dest.sin6_family = AF_INET6;
     dest.sin6_port = htons(8888); 
+
     inet_pton(AF_INET6, "ff12::1", &dest.sin6_addr); 
 
-    uint16_t paquet[2];
-    paquet[0] = htons(18); 
-    paquet[1] = htons(id_groupe); 
+    uint16_t paquet=htons((REP_NOTIF_BILLET <<11)| id_groupe); 
 
     sendto(s_udp, paquet, sizeof(paquet), 0, (struct sockaddr *)&dest, sizeof(dest));
     close(s_udp);
@@ -29,8 +28,8 @@ void envoyer_notif_billet(uint16_t id_groupe) {
 //Pour l'instant un seul client -> il faudra mettre en place des threads pour pouvoir gerer plusieurs clients en simultané
 
 int main() {
+    int idgroupe=0;
     int sock_ecoute = socket(AF_INET6, SOCK_STREAM, 0);
-    
     struct sockaddr_in6 adr_serv;
     memset(&adr_serv, 0, sizeof(adr_serv));
     adr_serv.sin6_family = AF_INET6;
@@ -71,18 +70,24 @@ int main() {
             req_gp.NOMG[9] = '\0';
             printf("creation du groupe : %s par l'id %d\n", req_gp.NOMG, ntohs(req_gp.ID));
 
+            //Renvoie au client de l'ipmad et du portmad
             struct reponse_creer_groupe res_gp;
-            res_gp.CODEREQ = htons(REP_CREER_GROUPE);
-            res_gp.IDG = htons(456); 
+            idgroupe++;
+            res_gp.TETE=htons(REP_CREER_GROUPE<<11|idgroupe);
+            res_gp.PORTMDIFF=htons(555);
+            char ipmadr[40];
+            sprintf(ipmadr, "ff02::%x", idgroupe);
+            inet_pton(AF_INET6,ipmadr,res_gp.IPMDADRR);
             send(sock_client, &res_gp, sizeof(struct reponse_creer_groupe), 0);
 
+
+            //Envoie de notification ?
             int s_udp = socket(AF_INET6, SOCK_DGRAM, 0);
             struct sockaddr_in6 dest_udp;
             memset(&dest_udp, 0, sizeof(dest_udp));
             dest_udp.sin6_family = AF_INET6;
             dest_udp.sin6_port = htons(8888); 
             inet_pton(AF_INET6, "::1", &dest_udp.sin6_addr);
-
             char msg[] = "grp enregistre sur le serveur";
             sendto(s_udp, msg, strlen(msg), 0, (struct sockaddr *)&dest_udp, sizeof(dest_udp));
             close(s_udp);

@@ -95,6 +95,10 @@ int main() {
 
     struct reponse_creer_groupe res_gp;
     recv(sock2, &res_gp, sizeof(struct reponse_creer_groupe), 0);
+    uint16_t tete_rep_groupe=ntohs(res_gp.TETE);
+    uint16_t opcodegroupe=tete_rep_groupe>>11;
+    uint16_t idggroupe = tete_rep_groupe & 0x07FF;
+
 
     printf(" le groupe a ete cree + addr multicast recue\n");
     
@@ -111,7 +115,7 @@ int main() {
         if (strlen(tampon) > 0) {// alors on poste un billet
             uint8_t bufferBillet[512];
             int lenBillet=0;
-            prep_billet(res_gp.IDG, tampon, mon_id, bufferBillet, &lenBillet);
+            prep_billet(opcodegroupe, tampon, mon_id, bufferBillet, &lenBillet);
             int sock_billet = socket(AF_INET6, SOCK_STREAM, 0);
             
             if (connect(sock_billet, (struct sockaddr *)&adr_serv, sizeof(adr_serv)) == 0) {

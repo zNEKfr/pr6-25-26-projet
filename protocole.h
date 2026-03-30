@@ -6,6 +6,11 @@
 #define REP_CREER_GROUPE 4
 #define REQ_POSTER_BILLET 12
 #define REP_POSTER_BILLET 13
+#define REQ_LISTE_BILLET 16
+#define REP_LISTE_BILLET 17
+#define REP_NOTIF_BILLET 18
+
+//certain protocoles pas respecter
 
 
 struct inscription {
@@ -30,8 +35,10 @@ struct creer_groupe {
 };
 
 struct reponse_creer_groupe {
-    uint16_t CODEREQ;
-    uint16_t IDG;
+    uint16_t TETE;
+    uint16_t PORTMDIFF;
+    uint8_t IPMDADRR[16];  
+    
 };
 struct notification {
     uint16_t CODEREQ;  
