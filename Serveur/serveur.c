@@ -11,17 +11,17 @@ uint16_t cmpte_billets=0;//ptet pas la meilleure solution pr compteur billet (id
 
 void envoyer_notif_billet(uint16_t id_groupe) {
     int s_udp = socket(AF_INET6, SOCK_DGRAM, 0); 
-    
+    char ipmadr[40];
+    sprintf(ipmadr, "ff02::%x", id_groupe);
     struct sockaddr_in6 dest;
     memset(&dest, 0, sizeof(dest));
     dest.sin6_family = AF_INET6;
-    dest.sin6_port = htons(8888); 
-
-    inet_pton(AF_INET6, "ff12::1", &dest.sin6_addr); 
+    dest.sin6_port = htons(555); 
+    inet_pton(AF_INET6, ipmadr, &dest.sin6_addr); 
 
     uint16_t paquet=htons((REP_NOTIF_BILLET <<11)| id_groupe); 
 
-    sendto(s_udp, paquet, sizeof(paquet), 0, (struct sockaddr *)&dest, sizeof(dest));
+    sendto(s_udp, &paquet, sizeof(paquet), 0, (struct sockaddr *)&dest, sizeof(dest));
     close(s_udp);
 }
 
@@ -29,6 +29,7 @@ void envoyer_notif_billet(uint16_t id_groupe) {
 
 int main() {
     int idgroupe=0;
+    int id=0;
     int sock_ecoute = socket(AF_INET6, SOCK_STREAM, 0);
     struct sockaddr_in6 adr_serv;
     memset(&adr_serv, 0, sizeof(adr_serv));
@@ -42,10 +43,10 @@ int main() {
     while(1) {
         struct sockaddr_in6 adr_client;
         socklen_t len = sizeof(adr_client);
-        int sock_client = accept(sock_ecoute, (struct sockaddr *)&adr_client, &len); // quand on fera le multi client -> à stocker dans un tableau
+        int sock_client = accept(sock_ecoute, (struct sockaddr *)&adr_client, &len); 
 
         uint16_t entete;
-        recv(sock_client, &entete, sizeof(uint16_t), MSG_PEEK); 
+        recv(sock_client, &entete, sizeof(uint16_t),0); 
         entete = ntohs(entete);
 
         uint16_t code=entete>>11;
@@ -59,8 +60,8 @@ int main() {
 
             struct reponse_inscription res;
             res.CODEREQ = htons(REP_INSCRIPTION);
-            res.ID = htons(123); 
-            res.PORTUDP = htons(8888); 
+            res.ID = htons(id); 
+            res.PORTUDP = htons(8888); //port udp pour notification 
             memset(res.CLE, 0, 113);
             send(sock_client, &res, sizeof(struct reponse_inscription), 0);
         } 
@@ -69,7 +70,6 @@ int main() {
             recv(sock_client, &req_gp, sizeof(struct creer_groupe), 0);
             req_gp.NOMG[9] = '\0';
             printf("creation du groupe : %s par l'id %d\n", req_gp.NOMG, ntohs(req_gp.ID));
-
             //Renvoie au client de l'ipmad et du portmad
             struct reponse_creer_groupe res_gp;
             idgroupe++;

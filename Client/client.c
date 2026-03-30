@@ -80,7 +80,6 @@ int main() {
     close(sock);
     //Thread d'écoute de notification 
     pthread_t threadNotif_id;
-    pthread_create(&threadNotif_id, NULL, ecouter_notif, &port_udp_recu); 
 
     int sock2 = socket(AF_INET6, SOCK_STREAM, 0);
     connect(sock2, (struct sockaddr *)&adr_serv, sizeof(adr_serv));
@@ -99,6 +98,7 @@ int main() {
     uint16_t opcodegroupe=tete_rep_groupe>>11;
     uint16_t idggroupe = tete_rep_groupe & 0x07FF;
 
+    pthread_create(&threadNotif_id, NULL, ecouter_notif, &port_udp_recu); 
 
     printf(" le groupe a ete cree + addr multicast recue\n");
     
