@@ -23,7 +23,7 @@ void envoyer_notif_billet(uint16_t id_groupe) {
     close(s_udp);
 }
 
-//Pour l'instant un seul client -> il faudra mettre en place des threads pour pouvoir gerer plusieurs clients en simultané
+//pr l'instant un seul client -> il faudra mettre en place des threads pour pouvoir gerer plusieurs clients en simultané
 
 int main() {
     int idgroupe=0;
@@ -68,7 +68,6 @@ int main() {
             recv(sock_client, &req_gp, sizeof(struct creer_groupe), 0);
             req_gp.NOMG[9] = '\0';
             printf("creation du groupe : %s par l'id %d\n", req_gp.NOMG, ntohs(req_gp.ID));
-            //Renvoie au client de l'ipmad et du portmad
             struct reponse_creer_groupe res_gp;
             idgroupe++;
             res_gp.TETE=htons(REP_CREER_GROUPE<<11|idgroupe);
@@ -79,7 +78,6 @@ int main() {
             send(sock_client, &res_gp, sizeof(struct reponse_creer_groupe), 0);
 
 
-            //Envoie de notification ?
             int s_udp = socket(AF_INET6, SOCK_DGRAM, 0);
             struct sockaddr_in6 dest_udp;
             memset(&dest_udp, 0, sizeof(dest_udp));
@@ -125,11 +123,19 @@ int main() {
             memcpy(buf_rep + 2, &rep_idg, 2);
             memcpy(buf_rep + 4, &rep_numb, 2);
             memcpy(buf_rep + 6, &rep_zeros, 2);
-            
-            send(sock_client, buf_rep, 8, 0);
+            int envoi = 0;
+            int rep_len = 8;
+            while (envoi < rep_len) {
+                int r = send(sock_client, (char *)buf_rep + envoi, rep_len - envoi, 0);
+                if (r <= 0) {
+                    perror("erreur send");
+                    break;
+                }
+                envoi += r;
+            }
         }
 
-        close(sock_client); //Si on change l'implémentation du client avec plusieurs sockets il ne faut pas fermer.
+        close(sock_client); //si on change implementation du client avec plusieurs sockets il ne faut pas fermer.
     }
     return 0;
 }
