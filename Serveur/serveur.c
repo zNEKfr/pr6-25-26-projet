@@ -9,8 +9,9 @@
 #include "historique.h"
 
 uint16_t cmpte_billets = 0;
-int idgroupe = 0;
-int id_user_auto = 0;
+int idgroupe = 100;
+int idFourni = 1000;
+// des plages id different pr eviter les conflits 
 
 pthread_mutex_t verrou = PTHREAD_MUTEX_INITIALIZER;
 
@@ -50,7 +51,7 @@ void *gestionClient(void *arg) {
         res.CODEREQ = htons(REP_INSCRIPTION);
         
         pthread_mutex_lock(&verrou);
-        res.ID = htons(id_user_auto++);
+        res.ID = htons(idFourni++);
         pthread_mutex_unlock(&verrou);
         
         res.PORTUDP = htons(8888);
@@ -111,6 +112,22 @@ void *gestionClient(void *arg) {
             if (r <= 0) break;
             envoi += r;
         }
+    }else if (code == REQ_LISTE_BILLET) {
+        uint16_t id_u_be, id_g_be, num_billet_be, num_rep_be;
+        recv(sock_client, &id_u_be, sizeof(uint16_t), 0);
+        recv(sock_client, &id_g_be, sizeof(uint16_t), 0);
+        recv(sock_client, &num_billet_be, sizeof(uint16_t), 0);
+        recv(sock_client, &num_rep_be, sizeof(uint16_t), 0);
+
+        printf("historique, user %d demande les messages du groupe %d\n", 
+                ntohs(id_u_be), ntohs(id_g_be));
+
+        // appel methode recupMessage()
+        uint16_t entete_rep = htons((REP_LISTE_BILLET << 11) | (ntohs(id_g_be) & 0x07FF));
+        uint16_t nbBillet = htons(0); 
+
+        send(sock_client, &entete_rep, sizeof(uint16_t), 0);
+        send(sock_client, &nb_billets, sizeof(uint16_t), 0);
     }
 
     close(sock_client);
