@@ -7,9 +7,12 @@
 #include <errno.h>
 #include "protocole.h"
 #include "historique.h"
+#include "Groupe.h"
 
+
+struct Groupe grouptab[100];
 uint16_t cmpte_billets = 0;
-int idgroupe = 100;
+int idgroupe = 0;
 int idFourni = 1000;
 // des plages id different pr eviter les conflits 
 
@@ -59,13 +62,14 @@ void *gestionClient(void *arg) {
         send(sock_client, &res, sizeof(struct reponse_inscription), 0);
 
     } else if (code == REQ_CREER_GROUPE) {
+        
         struct creer_groupe req_gp;
         recv(sock_client, &req_gp, sizeof(struct creer_groupe), 0);
 
-        struct reponse_creer_groupe res_gp;
         
+        struct reponse_creer_groupe res_gp;
         pthread_mutex_lock(&verrou);
-        idgroupe++;
+        
         res_gp.TETE = htons((REP_CREER_GROUPE << 11) | (idgroupe & 0x07FF));
         pthread_mutex_unlock(&verrou);
         
@@ -74,6 +78,24 @@ void *gestionClient(void *arg) {
         sprintf(ipmadr, "ff02::%x", idgroupe);
         inet_pton(AF_INET6, ipmadr, res_gp.IPMDADRR);
         send(sock_client, &res_gp, sizeof(struct reponse_creer_groupe), 0);
+
+        //creation de la structure groupe a stocké dans le tableau
+        pthread_mutex_lock(&verrou);
+        struct Groupe groupe;
+        groupe.id=idgroupe;
+        memcpy(groupe.addrmulti, res_gp.IPMDADRR, sizeof(groupe.addrmulti));
+        groupe.nbmessage=0;
+        memcpy(groupe.name,req_gp.NOMG,req_gp.LEN);
+        groupe.adminid[0]=req_gp.ID;
+        groupe.nbadminind=0;
+        memset(groupe.messages, 0, sizeof(groupe.messages));
+        groupe.nbadminind++;
+        if (idgroupe < 100) {
+            grouptab[idgroupe] = groupe;
+            idgroupe++;
+        }
+        
+        pthread_mutex_unlock(&verrou);
 
     } else if (code == REQ_POSTER_BILLET) {
         uint16_t id_u_be, id_g_be, z_be, len_be;
@@ -127,7 +149,7 @@ void *gestionClient(void *arg) {
         uint16_t nbBillet = htons(0); 
 
         send(sock_client, &entete_rep, sizeof(uint16_t), 0);
-        send(sock_client, &nb_billets, sizeof(uint16_t), 0);
+        send(sock_client, &nbBillet, sizeof(uint16_t), 0);
     }
 
     close(sock_client);
@@ -135,6 +157,7 @@ void *gestionClient(void *arg) {
 }
 
 int main() {
+
     int sock_ecoute = socket(AF_INET6, SOCK_STREAM, 0);
     struct sockaddr_in6 adr_serv;
     memset(&adr_serv, 0, sizeof(adr_serv));

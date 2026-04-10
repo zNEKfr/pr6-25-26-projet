@@ -70,7 +70,7 @@ int main() {
     int s_grp = socket(AF_INET6, SOCK_STREAM, 0);
     connect(s_grp, (struct sockaddr *)&adr_serv, sizeof(adr_serv));
 
-    struct creer_groupe req_gp = { .CODEREQ = htons(REQ_CREER_GROUPE), .ID = htons(mon_id) };
+    struct creer_groupe req_gp = { .CODEREQ = htons(REQ_CREER_GROUPE), .ID = htons(mon_id), .LEN= htons(10)};
     strncpy(req_gp.NOMG, "nom", 10); 
     send(s_grp, &req_gp, sizeof(struct creer_groupe), 0);
 

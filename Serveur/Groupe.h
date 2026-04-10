@@ -7,17 +7,22 @@ struct Groupe {
     uint16_t id;
     uint16_t port;
     uint8_t addrmulti[16]; // ipv6 sur 16 octets
+    uint16_t adminid[100];
     struct MessageStocke *messages[1000]; //tableau vers un tableau de pointeur de message à mettre en place proprement ...
     int nbmessage;
+    int nbadminind;
 }; 
 
 // getter setter
 uint16_t getid(const struct Groupe *a);
 void setid(struct Groupe *a, uint16_t id);
-
+void initialiser_groupe(struct Groupe *g, uint16_t id, uint8_t *ip_bin, char *nom, uint16_t len_nom, uint16_t admin_id);
 
 uint16_t getport(const struct Groupe *a);
 void setport(struct Groupe *a, uint16_t port);
 
 const char* getname(const struct Groupe *a);
 void setname(struct Groupe *a, const char *new_name);
+
+void enregistrerMessage2(uint16_t auteur, const char* contenu,uint16_t taille);
+int recupererMessage2(uint16_t numero, uint16_t reponse);
