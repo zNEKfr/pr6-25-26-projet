@@ -108,32 +108,36 @@ void *gestionClient(void *arg) {
         char msg[512];
         memset(msg, 0, sizeof(msg));
         recv(sock_client, msg, (len < 511) ? len : 511, 0);
-        enregistrerMessage(ntohs(id_u_be), ntohs(id_g_be), msg, len);
-        envoyer_notif_billet(ntohs(id_g_be));
 
-        uint16_t rep_code = htons(REP_POSTER_BILLET);
-        uint16_t rep_idg = id_g_be;
-        
         pthread_mutex_lock(&verrou);
-        uint16_t num_billet = cmpte_billets++;
+        uint16_t id_u = ntohs(id_u_be);
+        uint16_t id_g = ntohs(id_g_be);
+        if(enregistrer_message_groupe(grouptab, id_g, id_u, msg, len)==0){
+            envoyer_notif_billet(ntohs(id_g_be));
+            uint16_t rep_code = htons(REP_POSTER_BILLET);
+            uint16_t rep_idg = id_g_be;
+                    
+            int16_t num_billet = grouptab[id_g].nbmessage - 1;
+                    
+            uint16_t rep_numb = htons(num_billet);
+            uint16_t rep_zeros = 0;
+                    
+             uint8_t buf_rep[8];
+
+            memcpy(buf_rep, &rep_code, 2);
+            memcpy(buf_rep + 2, &rep_idg, 2);
+            memcpy(buf_rep + 4, &rep_numb, 2);
+            memcpy(buf_rep + 6, &rep_zeros, 2);
+
+            int envoi = 0;
+            while (envoi < 8) {
+                int r = send(sock_client, (char *)buf_rep + envoi, 8 - envoi, 0);
+                if (r <= 0) break;
+                envoi += r;
+                }
+        }     
         pthread_mutex_unlock(&verrou);
-        
-        uint16_t rep_numb = htons(num_billet);
-        uint16_t rep_zeros = 0;
-        
-        uint8_t buf_rep[8];
 
-        memcpy(buf_rep, &rep_code, 2);
-        memcpy(buf_rep + 2, &rep_idg, 2);
-        memcpy(buf_rep + 4, &rep_numb, 2);
-        memcpy(buf_rep + 6, &rep_zeros, 2);
-
-        int envoi = 0;
-        while (envoi < 8) {
-            int r = send(sock_client, (char *)buf_rep + envoi, 8 - envoi, 0);
-            if (r <= 0) break;
-            envoi += r;
-        }
     }else if (code == REQ_LISTE_BILLET) {
         uint16_t id_u_be, id_g_be, num_billet_be, num_rep_be;
         recv(sock_client, &id_u_be, sizeof(uint16_t), 0);

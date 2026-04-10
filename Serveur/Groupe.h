@@ -24,5 +24,5 @@ void setport(struct Groupe *a, uint16_t port);
 const char* getname(const struct Groupe *a);
 void setname(struct Groupe *a, const char *new_name);
 
-void enregistrerMessage2(uint16_t auteur, const char* contenu,uint16_t taille);
+int enregistrer_message_groupe(struct Groupe *grouptab, uint16_t id_groupe, uint16_t id_auteur, char *contenu, uint16_t len);
 int recupererMessage2(uint16_t numero, uint16_t reponse);
