@@ -49,6 +49,18 @@ struct notif_config{
     uint8_t addr[16];
 };
 
+struct req_liste_mess{
+    uint16_t cod5__id11;
+    uint16_t id11__;
+    uint16_t num__billet11__num_rep6;
+};
+
+
+struct rep_liste_mess{
+
+
+};
+
 void prep_billet(uint16_t id_groupe, char *msg, uint16_t id_user, uint8_t *buffer, int *lenTotal);
 
 void req_inscription(struct inscription req,uint8_t *buf,ssize_t *taille);

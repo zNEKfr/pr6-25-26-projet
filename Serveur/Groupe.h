@@ -25,4 +25,4 @@ const char* getname(const struct Groupe *a);
 void setname(struct Groupe *a, const char *new_name);
 
 int enregistrer_message_groupe(struct Groupe *grouptab, uint16_t id_groupe, uint16_t id_auteur, char *contenu, uint16_t len);
-int recupererMessage2(uint16_t numero, uint16_t reponse);
+int recuperer_Message_groupe(struct Groupe *groupetab, uint16_t idgroupe,uint16_t idtotal, uint16_t idmessage, uint16_t idrep);

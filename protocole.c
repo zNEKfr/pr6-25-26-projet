@@ -48,3 +48,17 @@ void prep_billet(uint16_t id_groupe, char *msg, uint16_t id_user, uint8_t *buffe
     *lenTotal = i; 
 }
 
+void extraire_demande_liste(uint16_t entete, uint8_t *reststruct, uint16_t *id_u, uint16_t *id_g, uint16_t *numb, uint16_t *numr) {
+
+    uint16_t ligne2;
+    uint16_t ligne3;
+
+    *id_u = entete & 0x07FF; // les 5 premiers bits ont dehja été absorbé
+    memcpy(&ligne2, reststruct, 2);
+    memcpy(&ligne3, reststruct + 2, 2);
+    *id_g = ntohs(ligne2) >> 5; 
+    uint16_t tmp = ntohs(ligne3);
+    //tiki taka
+    *numb = tmp >> 8;      
+    *numr = tmp & 0x00FF;  
+}

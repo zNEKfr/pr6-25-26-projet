@@ -139,11 +139,13 @@ void *gestionClient(void *arg) {
         pthread_mutex_unlock(&verrou);
 
     }else if (code == REQ_LISTE_BILLET) {
-        uint16_t id_u_be, id_g_be, num_billet_be, num_rep_be;
-        recv(sock_client, &id_u_be, sizeof(uint16_t), 0);
-        recv(sock_client, &id_g_be, sizeof(uint16_t), 0);
-        recv(sock_client, &num_billet_be, sizeof(uint16_t), 0);
-        recv(sock_client, &num_rep_be, sizeof(uint16_t), 0);
+        struct req_liste_mess req;
+        memset(&req,0, sizeof(struct req_liste_mess));
+        recv(sock_client, &req, sizeof(req),0);
+
+        req.id_g=ntoh(req.id_g);
+        req.id_u=ntoh(req.id_u);
+
 
         printf("historique, user %d demande les messages du groupe %d\n", 
                 ntohs(id_u_be), ntohs(id_g_be));

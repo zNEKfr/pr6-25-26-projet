@@ -18,9 +18,6 @@ int enregistrer_message_groupe(struct Groupe *grouptab, uint16_t id_groupe, uint
         return -1;
     }
 
-
-
-    
     struct Groupe *g = &grouptab[index_g];
 
     if (g->nbmessage >= 1000) {
@@ -47,4 +44,30 @@ int enregistrer_message_groupe(struct Groupe *grouptab, uint16_t id_groupe, uint
     g->nbmessage++;
 
     return 0; 
+}
+
+
+
+int recuperer_Message_groupe(struct Groupe *groupetab, uint16_t idgroupe, uint16_t idmessage, uint16_t idrep, uint16_t max_envoi, struct MessageStocke **resultat) {
+    
+    int index_recherche = 0;
+    int tmpdepart = -1;
+
+    if (idgroupe < 0 || idgroupe >= 100) return 0; 
+    struct Groupe *g = &groupetab[idgroupe];
+
+
+    for (int i = 0; i < g->nbmessage; i++) {
+        if (g->messages[i]->indiceMessage == idmessage && g->messages[i]->indiceReponse == idrep) {
+            tmpdepart = i;
+            break;
+        }
+    }
+    if (tmpdepart == -1) return 0;
+    for (int j = tmpdepart + 1;  index_recherche < max_envoi && j < g->nbmessage; j++) { //le billet initial est ] de la liste
+        resultat[index_recherche] = g->messages[j];
+        index_recherche++;
+    }
+
+    return index_recherche; 
 }
