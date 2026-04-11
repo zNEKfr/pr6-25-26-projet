@@ -3,6 +3,9 @@
 #include <stdint.h>
 #include <sys/types.h>
 #include "protocole.h"
+#include "historique.h"
+
+
 
 void req_inscription(struct inscription req,uint8_t *buf,ssize_t *taille){
     *taille=0;
@@ -62,3 +65,34 @@ void extraire_demande_liste(uint16_t entete, uint8_t *reststruct, uint16_t *id_u
     *numb = tmp >> 8;      
     *numr = tmp & 0x00FF;  
 }
+
+void prep_envoie_listebillet(uint16_t id_groupe, uint16_t nb_billets, struct MessageStocke **messages, uint8_t *buf, int *lenTotal) { //len total à 1000 mais à voir en fonction des differents paramètres à prendre en compte 
+    int tete_ecriture = 0;
+    uint16_t entete = htons((17 << 11) | (id_groupe & 0x07FF));
+    memcpy(buf + tete_ecriture, &entete, 2);
+    tete_ecriture += 2;
+    uint16_t nb_be = htons(nb_billets);
+    memcpy(buf + tete_ecriture, &nb_be, 2);
+    tete_ecriture += 2;
+    for (int j = 0; j < nb_billets; j++) {
+        struct MessageStocke *m = messages[j];
+        uint16_t id_auteur_zeros = htons((m->idAuteur & 0x07FF) << 5);
+        memcpy(buf + tete_ecriture, &id_auteur_zeros, 2);
+        tete_ecriture += 2;
+        uint16_t numb_numr = htons((m->indiceMessage << 8) | (m->indiceReponse & 0xFF));
+        memcpy(buf + tete_ecriture, &numb_numr, 2);
+        tete_ecriture += 2;
+        uint16_t len_msg = htons(m->longueur);
+        memcpy(buf + tete_ecriture, &len_msg, 2);
+        tete_ecriture += 2;
+        memcpy(buf + tete_ecriture, m->texte, m->longueur);
+        tete_ecriture += m->longueur;
+    }
+
+    *lenTotal = tete_ecriture;
+}
+
+
+
+
+

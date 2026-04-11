@@ -139,23 +139,28 @@ void *gestionClient(void *arg) {
         pthread_mutex_unlock(&verrou);
 
     }else if (code == REQ_LISTE_BILLET) {
-        struct req_liste_mess req;
-        memset(&req,0, sizeof(struct req_liste_mess));
-        recv(sock_client, &req, sizeof(req),0);
+        uint16_t id_u, id_g, numb, numr;
+        struct MessageStocke *resultats[1000]; 
+        uint8_t reste_requete[4];
+        uint8_t buffer_rep[10000]; //normalement suffisant si le nb de caractère n'atteint pas tout le temps son maximum
+        int total_envoye = 0;
 
-        req.id_g=ntoh(req.id_g);
-        req.id_u=ntoh(req.id_u);
-
-
-        printf("historique, user %d demande les messages du groupe %d\n", 
-                ntohs(id_u_be), ntohs(id_g_be));
-
-        // appel methode recupMessage()
-        uint16_t entete_rep = htons((REP_LISTE_BILLET << 11) | (ntohs(id_g_be) & 0x07FF));
-        uint16_t nbBillet = htons(0); 
-
-        send(sock_client, &entete_rep, sizeof(uint16_t), 0);
-        send(sock_client, &nbBillet, sizeof(uint16_t), 0);
+        if (recv(sock_client, reste_requete, 4, 0) < 4) {
+            perror("erreur lors de l'envoie du reste de la structure");
+            close(sock_client);
+            return NULL;
+        }
+        extraire_demande_liste(entete, reste_requete, &id_u, &id_g, &numb, &numr); 
+        pthread_mutex_lock(&verrou);
+        int nb_reels_de_caractère = recuperer_Message_groupe(grouptab, id_g, numb, numr, 1000, resultats); // faudra voir si on autorise + ou - 1000 messages en fonction de la taille max de chaque message, 1000 le nombre maximal de message dans un groupe semble être raisonnalble à voir
+        int taille_paquet = 0; 
+        prep_envoie_listebillet(id_g, (uint16_t)nb_reels_de_caractère, resultats, buffer_rep, &taille_paquet);
+        pthread_mutex_unlock(&verrou);
+        while (total_envoye < taille_paquet) {
+            int r = send(sock_client, buffer_rep + total_envoye, taille_paquet - total_envoye, 0);
+            if (r <= 0) break;
+            total_envoye += r;
+        }
     }
 
     close(sock_client);
