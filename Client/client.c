@@ -41,6 +41,38 @@ void *ecouter_notif(void *arg) {
     return NULL;
 }
 
+void dmd_list_msg(int fd, uint16_t id_u , uint16_t id_g){
+    uint16_t entete = htons((REQ_LISTE_BILLET << 11) | (id_g & 0x07FF)); // 5 bits de code et 11 pr les bits de id_groupe
+    uint16_t id_utilisateur = htons(id_u);
+    uint16_t num_billet = htons(0); // 0 pour avoir tout l'historique
+    uint16_t num_reponse = htons(0);
+
+    uint8_t req[8]; 
+    memcpy(req, &entete, 2);
+    memcpy(req + 2, &id_utilisateur, 2);
+    memcpy(req + 4, &num_billet, 2);
+    memcpy(req + 6, &num_reponse, 2);
+    send(fd, req, 8, 0);
+
+    uint16_t rep_entete; // recoit code 17 
+    uint16_t nb_msg_bin;// recoit le nb de msg en format binaire
+    
+    if (recv(fd, &rep_entete, 2, 0) <= 0) return;
+    if (recv(fd, &nb_msg_bin, 2, 0) <= 0) return;
+    
+    int nb = ntohs(nb_msg_bin); // pr l'avoir en format lisible
+    printf("\n[historique] %d  nombre msg reçus :\n", nb);
+
+    for(int i = 0; i < nb; i++) {
+        struct msgStock msg; 
+        int r = recv(fd, &msg, sizeof(struct msgStock), 0); 
+        if (r > 0) {
+            printf("  - [#%d] utilisateur %d : %s\n", i+1, ntohs(msg.idAuteur), msg.texte);
+        }
+    }
+    printf("[fin historique]\n\n");
+}
+
 int main() {
     struct sockaddr_in6 adr_serv = {0};
     adr_serv.sin6_family = AF_INET6;
