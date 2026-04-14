@@ -96,19 +96,30 @@ int main() {
    
     struct reponse_inscription res;
     recv(inscr, &res, sizeof(struct reponse_inscription), 0);
+    uint16_t code_ins = ntohs(res.CODEREQ) >> 11; 
+    if (code_ins != REP_INSCRIPTION) {
+        printf("err inscription : code %d reçu au lieu de 2\n", code_ins);
+        return 1;
+    }
     uint16_t mon_id = ntohs(res.ID);
     close(inscr);
 
     int s_grp = socket(AF_INET6, SOCK_STREAM, 0);
     connect(s_grp, (struct sockaddr *)&adr_serv, sizeof(adr_serv));
+    uint16_t entete_grp = htons(REQ_CREER_GROUPE << 11);
 
     struct creer_groupe req_gp = { .CODEREQ = htons(REQ_CREER_GROUPE), .ID = htons(mon_id), .LEN= htons(10)};
-    strncpy(req_gp.NOMG, "nom", 10); 
+    strncpy(req_gp.NOMG, "nom groupe", 10); 
     send(s_grp, &req_gp, sizeof(struct creer_groupe), 0);
 
     struct reponse_creer_groupe res_gp;
     recv(s_grp, &res_gp, sizeof(struct reponse_creer_groupe), 0);
-    uint16_t id_groupe_cree = ntohs(res_gp.TETE) & 0x07FF;
+    uint16_t entete_recue = ntohs(res_gp.TETE)>>11;
+    if ((entete_recue >> 11) != REP_CREER_GROUPE) {
+        printf("erreur ,le serveur a refusé creation grp ( nom invalide ou req mal formé) \n");
+        return 1;
+    }
+    uint16_t id_groupe_cree = entete_recue & 0x07FF;
 
     struct notif_config *config = malloc(sizeof(struct notif_config));
     config->port = ntohs(res_gp.PORTMDIFF);
@@ -123,15 +134,37 @@ int main() {
 
     char tampon[512];
     printf("entre ton msg ou fait ctrl+d pr quitter:\n");
-    while (fgets(tampon, sizeof(tampon), stdin) != NULL) {
+    
+    while (1) {
+        printf(">");
+        if (fgets(tampon, sizeof(tampon), stdin) == NULL) break;
         tampon[strcspn(tampon, "\n")] = '\0';
-        if (strlen(tampon) > 0) {
-            uint8_t colis[512];
-            int taille_colis = 0;
-            prep_billet(id_groupe_cree, tampon, mon_id, colis, &taille_colis);
-            send(s_poste, colis, taille_colis, 0);
+
+        if (strcmp(tampon, "/quit") == 0) {
+            break;
+        } 
+        else if (strcmp(tampon, "/hist") == 0) {
+            struct auth badge;
+            prep_authentification(&badge, mon_id); 
+            send(s_poste, &badge, sizeof(struct auth), 0);
+            dmd_list_msg(s_poste, mon_id, id_groupe_cree);
         }
-    } 
+        else if (strncmp(tampon, "/post ", 6) == 0) { 
+            char *msg_a_envoyer = tampon + 6; 
+
+            struct auth badge;
+            prep_authentification(&badge, mon_id); 
+            send(s_poste, &badge, sizeof(struct auth), 0);
+            
+            uint8_t buffer_billet[1000];
+            int taille_totale;
+            prep_billet(id_groupe_cree, msg_a_envoyer, mon_id, buffer_billet, &taille_totale);
+            send(s_poste, buffer_billet, taille_totale, 0);
+        }
+        else if (strlen(tampon) > 0) { 
+            printf("commande invalide il faut taper /post <msg> ou /hist\n");
+        }
+    }
 
     close(s_poste);
     return 0;

@@ -2,16 +2,23 @@
 
 #define LIMITE_ENTREES 1000
 
-struct MessageStocke{
+struct MessageStocke {
     uint16_t idAuteur;
     uint16_t idGroupe;
     uint16_t indiceMessage;
     uint16_t indiceReponse;
-    char texte[512];
     uint16_t longueur;
+    char texte[512];
 };
 
-void enregistrerMessage(uint16_t auteur,uint16_t groupe, const char* contenu,uint16_t taille);
+struct msgStock{
+    uint16_t idAuteur;
+    uint16_t indiceMessage;
+    uint16_t indiceReponse;
+    uint16_t longueur;
+    char texte[512];
+};
 
-//A faire
-int recupererMessage(uint16_t groupe,uint16_t numero, uint16_t reponse,struct MessageStocke* destination);
+void saveMsg(uint16_t auteur,uint16_t grp, const char* content,uint16_t taille);
+
+int recupMessage(uint16_t grp, uint16_t num, uint16_t rep, struct msgStock* dest);

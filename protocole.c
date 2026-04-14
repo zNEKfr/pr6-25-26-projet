@@ -5,44 +5,43 @@
 #include "protocole.h"
 #include "historique.h"
 
+struct auth {
+    uint16_t entete; 
+};
+void prep_authentification(struct auth *paquet, uint16_t id);
 
+void req_inscription(struct inscription req, uint8_t *buf, ssize_t *taille){
+    *taille = 0;
 
-void req_inscription(struct inscription req,uint8_t *buf,ssize_t *taille){
-    *taille=0;
+    uint16_t entete = htons(1 << 11); 
+    memcpy(buf + *taille, &entete, 2);
+    *taille += 2;
 
-    uint16_t codereq=htons(req.CODEREQ<<11);//bits suivants seront 0 par defaut
-    memcpy(buf+*taille,&codereq,sizeof(codereq));//copie pcq on peut pas envoyer une structure directement
-    *taille+=sizeof(codereq);
+    memcpy(buf + *taille, req.NOM, 10);
+    *taille += 10;
 
-    memcpy(buf+*taille,req.NOM,sizeof(req.NOM));
-    *taille+=sizeof(req.NOM);
-    memcpy(buf+*taille,req.CLE,sizeof(req.CLE));
-    *taille+=sizeof(req.CLE);
-
+    memcpy(buf + *taille, req.CLE, 113);
+    *taille += 113; 
 }
 
-void prep_billet(uint16_t id_groupe, char *msg, uint16_t id_user, uint8_t *buffer, int *lenTotal) {
-    uint16_t CODEREQ = htons(REQ_POSTER_BILLET); 
-    uint16_t ID = htons(id_user);                
-    uint16_t IDG = htons(id_groupe);            
-    uint16_t ZEROS = 0;                        
-    uint16_t LEN = htons((uint16_t)strlen(msg)); 
+void prep_billet(uint16_t id_groupe, char *msg, uint16_t id_utilisateur, uint8_t *buffer, int *lenTotal) {
+    uint16_t entete = htons((12 << 11) | (id_groupe & 0x07FF));
+    uint16_t id_u = htons(id_utilisateur);
+    uint16_t zeros = 0;
+    uint16_t len = htons((uint16_t)strlen(msg));
 
     int i = 0;
 
-    memcpy(buffer + i, &CODEREQ, sizeof(uint16_t));
+    memcpy(buffer + i, &entete, sizeof(uint16_t));
     i += sizeof(uint16_t);
 
-    memcpy(buffer + i, &ID, sizeof(uint16_t));
+    memcpy(buffer + i, &id_u, sizeof(uint16_t));
     i += sizeof(uint16_t);
 
-    memcpy(buffer + i, &IDG, sizeof(uint16_t));
+    memcpy(buffer + i, &zeros, sizeof(uint16_t));
     i += sizeof(uint16_t);
 
-    memcpy(buffer + i, &ZEROS, sizeof(uint16_t));
-    i += sizeof(uint16_t);
-
-    memcpy(buffer + i, &LEN, sizeof(uint16_t));
+    memcpy(buffer + i, &len, sizeof(uint16_t));
     i += sizeof(uint16_t);
 
     memcpy(buffer + i, msg, strlen(msg));
@@ -90,6 +89,10 @@ void prep_envoie_listebillet(uint16_t id_groupe, uint16_t nb_billets, struct Mes
     }
 
     *lenTotal = tete_ecriture;
+}
+
+void prep_authentification(struct auth *paquet , uint16 id){ // pr dire au serveur que je suis authentifier 
+    paquet->entete = htons((0 << 11) | (id & 0x07FF));
 }
 
 
