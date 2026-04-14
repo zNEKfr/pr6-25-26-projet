@@ -50,15 +50,10 @@ struct notif_config{
 };
 
 struct req_liste_mess{
-    uint16_t cod5__id11;
-    uint16_t id11__;
-    uint16_t num__billet11__num_rep6;
-};
-
-
-struct rep_liste_mess{
-
-
+    uint16_t entete;
+    uint16_t id_u;
+    uint16_t num_billet;
+    uint16_t num_reponse;
 };
 
 void prep_billet(uint16_t id_groupe, char *msg, uint16_t id_user, uint8_t *buffer, int *lenTotal);
