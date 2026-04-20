@@ -193,10 +193,9 @@ void *gestionClient(void *arg) {
     }
 
     }
-
     pthread_mutex_unlock(&verrou);
-
-
+    uint16_t entete= htons((REP_INVITER_UTILISATEUR & 0x1F)<<11);
+    send(sock_client, &entete, sizeof(entete), 0);
     
 }
 
