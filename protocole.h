@@ -4,6 +4,7 @@
 #define REP_INSCRIPTION 2
 #define REQ_CREER_GROUPE 3
 #define REP_CREER_GROUPE 4
+#define REQ_INVITER_UTILISATEUR 5
 #define REQ_POSTER_BILLET 12
 #define REP_POSTER_BILLET 13
 #define REQ_LISTE_BILLET 16
@@ -20,16 +21,20 @@ struct inscription {
     //uint16_t portudp;
 };
 
+
+struct req_invit{
+    uint16_t CODEREQ5_ID11;
+    uint16_t IDG11_NB5;
+};
+
 struct reponse_inscription {
-    uint16_t CODEREQ;
-    uint16_t ID;
+    uint16_t CODEREQ_ID;
     uint16_t PORTUDP;
     char CLE[113];
 };
 
 struct creer_groupe {
-    uint16_t CODEREQ;
-    uint16_t ID;
+    uint16_t CODEREQ5_ID11;
     uint16_t LEN;
     char NOMG[10];
 };
@@ -50,11 +55,12 @@ struct notif_config{
 };
 
 struct req_liste_mess{
-    uint16_t entete;
-    uint16_t id_u;
-    uint16_t num_billet;
-    uint16_t num_reponse;
+    uint16_t cod5__id11;
+    uint16_t id11__;
+    uint16_t num__billet11__num_rep6;
 };
+
+
 
 void prep_billet(uint16_t id_groupe, char *msg, uint16_t id_user, uint8_t *buffer, int *lenTotal);
 

@@ -96,7 +96,7 @@ int main() {
    
     struct reponse_inscription res;
     recv(inscr, &res, sizeof(struct reponse_inscription), 0);
-    uint16_t code_ins = ntohs(res.CODEREQ) >> 11; 
+    uint16_t code_ins = ntohs(res.CODEREQ_ID) >> 11; 
     if (code_ins != REP_INSCRIPTION) {
         printf("err inscription : code %d reçu au lieu de 2\n", code_ins);
         return 1;
@@ -160,6 +160,32 @@ int main() {
             int taille_totale;
             prep_billet(id_groupe_cree, msg_a_envoyer, mon_id, buffer_billet, &taille_totale);
             send(s_poste, buffer_billet, taille_totale, 0);
+        }
+        else if (strncmp(tampon , "/invit", 6)==0){
+            uint16_t id_g;
+            uint16_t *ids=malloc(sizeof(uint16_t)*20);
+            int nb_ids=0;
+            int lus=0; 
+            char *tete=tampon+6; 
+            if (sscanf(tete, "%hu%n", &id_g, &lus) > 0) {
+                tete += lus;
+                while (sscanf(tete, "%hu%n", &ids[nb_ids], &lus) > 0) {
+                    nb_ids++;
+                    tete += lus; 
+                    if (nb_ids >= 20) break;
+                }
+            }
+            char *buff=malloc(500); // à modifier peut être
+            int taille_totale=0;
+            prep_envoie_invitation_user(mon_id, id_g,ids,nb_ids, buff, &taille_totale);
+            int envoye=0;
+            while(envoye< taille_totale){
+                envoye+=send(s_poste,buff,taille_totale-envoye,0);
+            }
+
+            free(taille_totale);
+            free(buff);
+
         }
         else if (strlen(tampon) > 0) { 
             printf("commande invalide il faut taper /post <msg> ou /hist\n");

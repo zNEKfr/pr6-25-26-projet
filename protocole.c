@@ -65,6 +65,23 @@ void extraire_demande_liste(uint16_t entete, uint8_t *reststruct, uint16_t *id_u
     *numr = tmp & 0x00FF;  
 }
 
+void prep_envoie_invitation_user(int id, int idg, int tab[], char *buff,int nbid){
+    
+    int tete_ecriture=0;
+    uint16_t entete1=htons((REQ_INVITER_UTILISATEUR & 0x1F)<<11|(id & 0x7FF));
+    memcpy(buff, &entete1, sizeof(entete1));
+    tete_ecriture+=2;
+
+    uint16_t entete2=htons(((idg & 0x7FF)<<5) | ((nbid & 0x1F)));
+    memcpy(buff+tete_ecriture,&entete2, sizeof(entete2));
+    tete_ecriture+=2;
+    for (int i=0; i<nbid ; i++) {
+        uint16_t ligne = htons((tab[i]& 0x7FF)<<5);
+        memcpy(buff+tete_ecriture, &ligne, sizeof(ligne));
+        tete_ecriture+=2;
+    }   
+}
+
 void prep_envoie_listebillet(uint16_t id_groupe, uint16_t nb_billets, struct MessageStocke **messages, uint8_t *buf, int *lenTotal) { //len total à 1000 mais à voir en fonction des differents paramètres à prendre en compte 
     int tete_ecriture = 0;
     uint16_t entete = htons((17 << 11) | (id_groupe & 0x07FF));
@@ -78,7 +95,7 @@ void prep_envoie_listebillet(uint16_t id_groupe, uint16_t nb_billets, struct Mes
         uint16_t id_auteur_zeros = htons((m->idAuteur & 0x07FF) << 5);
         memcpy(buf + tete_ecriture, &id_auteur_zeros, 2);
         tete_ecriture += 2;
-        uint16_t numb_numr = htons((m->indiceMessage << 8) | (m->indiceReponse & 0xFF));
+        uint16_t numb_numr = htons(((m->indiceMessage & (0x07FF)) << 5) | (m->indiceReponse & 0x1F));
         memcpy(buf + tete_ecriture, &numb_numr, 2);
         tete_ecriture += 2;
         uint16_t len_msg = htons(m->longueur);
@@ -91,7 +108,7 @@ void prep_envoie_listebillet(uint16_t id_groupe, uint16_t nb_billets, struct Mes
     *lenTotal = tete_ecriture;
 }
 
-void prep_authentification(struct auth *paquet , uint16 id){ // pr dire au serveur que je suis authentifier 
+void prep_authentification(struct auth *paquet , uint16_t id){ // pr dire au serveur que je suis authentifier 
     paquet->entete = htons((0 << 11) | (id & 0x07FF));
 }
 
