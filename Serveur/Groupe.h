@@ -7,10 +7,13 @@ struct Groupe {
     uint16_t id;
     uint16_t port;
     uint8_t addrmulti[16]; // ipv6 sur 16 octets
-    uint16_t adminid[100];
+    uint16_t iduser[100];
+    uint16_t idattente[100];
+    uint16_t idadmin;
     struct MessageStocke *messages[1000]; //tableau vers un tableau de pointeur de message à mettre en place proprement ...
     int nbmessage;
-    int nbadminind;
+    int nb_iduser;
+    int nb_idattente;
 }; 
 
 // getter setter

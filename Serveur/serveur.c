@@ -86,10 +86,10 @@ void *gestionClient(void *arg) {
         memcpy(groupe.addrmulti, res_gp.IPMDADRR, sizeof(groupe.addrmulti));
         groupe.nbmessage=0;
         memcpy(groupe.name,req_gp.NOMG,req_gp.LEN);
-        groupe.adminid[0]=req_gp.ID;
-        groupe.nbadminind=0;
+        groupe.idadmin=req_gp.CODEREQ5_ID11 & 0x7FF;
+        groupe.iduser[groupe.nb_iduser]=req_gp.CODEREQ5_ID11 & 0x7FF;
+        groupe.nb_iduser++;
         memset(groupe.messages, 0, sizeof(groupe.messages));
-        groupe.nbadminind++;
         if (idgroupe < 100) {
             grouptab[idgroupe] = groupe;
             idgroupe++;
@@ -162,6 +162,43 @@ void *gestionClient(void *arg) {
             total_envoye += r;
         }
     }
+    else if (code == REQ_INVITER_UTILISATEUR) {
+    uint16_t id_admin = entete & 0x7FF; 
+    uint16_t ligne2, id_g, nbid;
+    int verif=0;
+    if (recv(sock_client, &ligne2, 2, 0) < 2) return NULL;
+    ligne2 = ntohs(ligne2);
+    id_g = (ligne2 >> 5) & 0x7FF;
+    nbid = ligne2 & 0x1F;
+    pthread_mutex_lock(&verrou);
+    struct Groupe *g;
+    for(int i=0; i<sizeof(grouptab )/sizeof(grouptab[0]); i++){
+        if(grouptab[i].id==id_g){
+            verif=1;
+            g = &grouptab[i];
+            break;
+        }
+    }
+    if(verif==0){
+        perror("l'id de groupe n'existe pas ");
+        
+    }else{
+        for (int j = 0; j<nbid; j++) {
+        uint16_t val_invit;
+        recv(sock_client, &val_invit, 2, 0);
+        if (g->id == id_g && g->idadmin == id_admin) {
+            uint16_t id_invite = ntohs(val_invit) >> 5;
+            g->idattente[g->nb_idattente] = id_invite; //attention à la limite des 100 à clarifier
+        }
+    }
+
+    }
+
+    pthread_mutex_unlock(&verrou);
+
+
+    
+}
 
     close(sock_client);
     return NULL;
