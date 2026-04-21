@@ -51,12 +51,11 @@ void *gestionClient(void *arg) {
         recv(sock_client, &req, sizeof(struct inscription), 0);
         
         struct reponse_inscription res;
-        res.CODEREQ = htons(REP_INSCRIPTION);
         
         pthread_mutex_lock(&verrou);
-        res.ID = htons(idFourni++);
+        uint16_t id =idFourni++;
         pthread_mutex_unlock(&verrou);
-        
+        res.entete=htons((REP_INSCRIPTION<<11)|(id&0x07FF));
         res.PORTUDP = htons(8888);
         memset(res.CLE, 0, 113);
         send(sock_client, &res, sizeof(struct reponse_inscription), 0);

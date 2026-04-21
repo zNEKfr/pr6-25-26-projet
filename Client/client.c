@@ -96,7 +96,9 @@ int main() {
    
     struct reponse_inscription res;
     recv(inscr, &res, sizeof(struct reponse_inscription), 0);
-    uint16_t code_ins = ntohs(res.CODEREQ)>>11; 
+    uint16_t entete_rep=ntohs(res.entete);
+    uint16_t code_ins=entete_rep>>11;
+    uint16_t mon_id=entete_rep&0x07FF;
     if(code_ins==REP_ERREUR){
         printf("erreur : requête invalide ! vérifiez si elle est bien formée !");
         close(inscr);
@@ -106,7 +108,7 @@ int main() {
         printf("err inscription : code %d reçu au lieu de 2\n", code_ins);
         return 1;
     }
-    uint16_t mon_id = ntohs(res.ID);
+    
     close(inscr);
 
     int s_grp = socket(AF_INET6, SOCK_STREAM, 0);
