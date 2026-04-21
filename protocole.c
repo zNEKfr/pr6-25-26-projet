@@ -92,6 +92,17 @@ void prep_authentification(struct auth *paquet , uint16_t id){ // pr dire au ser
 }
 
 
+void prep_creer_groupe(uint16_t id, char *nom_grp, uint8_t buf, int*taille_total){
+    uint16_t entete=htons((REQ_CREER_GROUPE<<11)|(id&0x07FF));
+    uint16_t len_nom=(uint16_t)strlen(nom_grp);
+    uint16_t len=htons(len_nom);
 
-
-
+    int i=0;
+    memcpy(buf+i,&entete,2);
+    i+=2;
+    memcpy(buf+i,&len,2);
+    i+=2;
+    memcpy(buf+i,nom_grp,len_nom);
+    i+=len_nom;
+    *taille_total=i;
+}

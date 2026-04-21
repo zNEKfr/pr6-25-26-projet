@@ -113,16 +113,21 @@ int main() {
 
     int s_grp = socket(AF_INET6, SOCK_STREAM, 0);
     connect(s_grp, (struct sockaddr *)&adr_serv, sizeof(adr_serv));
-    uint16_t entete_grp = htons(REQ_CREER_GROUPE << 11);
 
-    struct creer_groupe req_gp = { .CODEREQ = htons(REQ_CREER_GROUPE), .ID = htons(mon_id), .LEN= htons(10)};
-    strncpy(req_gp.NOMG, "nom groupe", 10); 
-    send(s_grp, &req_gp, sizeof(struct creer_groupe), 0);
+    char nom_grp[256];
+    printf("entrez le nom de votre groupe : ");
+    if(fgets(nom_grp,sizeof(nom_grp),stdin)!=NULL){
+        nom_grp[strcspn(nom_grp,"\n")]='\0';
+    }
+    uint8_t buf_reqgrp[512];
+    int taille_req;
+    prep_creer_groupe(mon_id,nom_grp,buf_reqgrp,&taille_req);
+    send(s_grp,buf_reqgrp,taille_req,0);
 
     struct reponse_creer_groupe res_gp;
     recv(s_grp, &res_gp, sizeof(struct reponse_creer_groupe), 0);
     uint16_t entete_recue = ntohs(res_gp.TETE)>>11;
-    if ((entete_recue >> 11) != REP_CREER_GROUPE) {
+    if (entete_recue != REP_CREER_GROUPE) {
         printf("erreur ,le serveur a refusé creation grp ( nom invalide ou req mal formé) \n");
         return 1;
     }
