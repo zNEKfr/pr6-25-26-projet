@@ -96,8 +96,13 @@ int main() {
    
     struct reponse_inscription res;
     recv(inscr, &res, sizeof(struct reponse_inscription), 0);
-    uint16_t code_ins = ntohs(res.CODEREQ) >> 11; 
-    if (code_ins != REP_INSCRIPTION) {
+    uint16_t code_ins = ntohs(res.CODEREQ)>>11; 
+    if(code_ins==REP_ERREUR){
+        printf("erreur : requête invalide ! vérifiez si elle est bien formée !");
+        close(inscr);
+        return 1;
+    }
+    else if (code_ins != REP_INSCRIPTION) {
         printf("err inscription : code %d reçu au lieu de 2\n", code_ins);
         return 1;
     }

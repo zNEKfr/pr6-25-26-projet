@@ -5,10 +5,6 @@
 #include "protocole.h"
 #include "historique.h"
 
-struct auth {
-    uint16_t entete; 
-};
-void prep_authentification(struct auth *paquet, uint16_t id);
 
 void req_inscription(struct inscription req, uint8_t *buf, ssize_t *taille){
     *taille = 0;
@@ -91,7 +87,7 @@ void prep_envoie_listebillet(uint16_t id_groupe, uint16_t nb_billets, struct Mes
     *lenTotal = tete_ecriture;
 }
 
-void prep_authentification(struct auth *paquet , uint16 id){ // pr dire au serveur que je suis authentifier 
+void prep_authentification(struct auth *paquet , uint16_t id){ // pr dire au serveur que je suis authentifier 
     paquet->entete = htons((0 << 11) | (id & 0x07FF));
 }
 

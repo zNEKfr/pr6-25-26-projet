@@ -9,6 +9,7 @@
 #define REQ_LISTE_BILLET 16
 #define REP_LISTE_BILLET 17
 #define REP_NOTIF_BILLET 18
+#define REP_ERREUR 31
 
 //certain protocoles pas respecter
 
@@ -21,17 +22,15 @@ struct inscription {
 };
 
 struct reponse_inscription {
-    uint16_t CODEREQ;
-    uint16_t ID;
+    uint16_t entete;
     uint16_t PORTUDP;
     char CLE[113];
 };
 
 struct creer_groupe {
-    uint16_t CODEREQ;
-    uint16_t ID;
+    uint16_t entete;
     uint16_t LEN;
-    char NOMG[10];
+    char NOMG[];
 };
 
 struct reponse_creer_groupe {
@@ -41,8 +40,7 @@ struct reponse_creer_groupe {
     
 };
 struct notification {
-    uint16_t CODEREQ;  
-    uint16_t IDG;
+    uint16_t entete;
 };
 struct notif_config{
     uint16_t port;
@@ -51,11 +49,16 @@ struct notif_config{
 
 struct req_liste_mess{
     uint16_t entete;
-    uint16_t id_u;
-    uint16_t num_billet;
-    uint16_t num_reponse;
+    uint16_t idg;
+    uint16_t numb_r;
 };
+
+struct auth {
+    uint16_t entete; 
+};
+void prep_authentification(struct auth *paquet, uint16_t id);
 
 void prep_billet(uint16_t id_groupe, char *msg, uint16_t id_user, uint8_t *buffer, int *lenTotal);
 
 void req_inscription(struct inscription req,uint8_t *buf,ssize_t *taille);
+

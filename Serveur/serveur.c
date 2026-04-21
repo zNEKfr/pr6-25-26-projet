@@ -161,6 +161,10 @@ void *gestionClient(void *arg) {
             if (r <= 0) break;
             total_envoye += r;
         }
+    } else if(code==REP_ERREUR){
+        uint16_t msg_err=htons(REP_ERREUR<<11);
+        send(sock_client,&msg_err,sizeof(msg_err),0);
+        printf("requête invalide\n");
     }
 
     close(sock_client);
