@@ -62,9 +62,19 @@ void *gestionClient(void *arg) {
 
     } else if (code == REQ_CREER_GROUPE) {
         
-        struct creer_groupe req_gp;
-        recv(sock_client, &req_gp, sizeof(struct creer_groupe), 0);
-
+        uint16_t len_be;
+        if(recv(sock_client,&len_be,sizeof(len_be),0)<=0){
+            close(sock_client);
+            return NULL;
+        }
+        uint16_t len_nom=ntohs(len_be);
+        char nom_grp[256];
+        memset(nom_grp, 0, sizeof(nom_grp));
+        if (recv(sock_client, nom_grp, len_nom, 0) <= 0) {
+            close(sock_client);
+            return NULL;
+        }
+        uint16_t id=entete&0x07FF;
         
         struct reponse_creer_groupe res_gp;
         pthread_mutex_lock(&verrou);
@@ -84,8 +94,8 @@ void *gestionClient(void *arg) {
         groupe.id=idgroupe;
         memcpy(groupe.addrmulti, res_gp.IPMDADRR, sizeof(groupe.addrmulti));
         groupe.nbmessage=0;
-        memcpy(groupe.name,req_gp.NOMG,req_gp.LEN);
-        groupe.adminid[0]=req_gp.ID;
+        memcpy(groupe.name,nom_grp,len_nom);
+        groupe.adminid[0]=id;
         groupe.nbadminind=0;
         memset(groupe.messages, 0, sizeof(groupe.messages));
         groupe.nbadminind++;
@@ -160,10 +170,10 @@ void *gestionClient(void *arg) {
             if (r <= 0) break;
             total_envoye += r;
         }
-    } else if(code==REP_ERREUR){
+    } else {
         uint16_t msg_err=htons(REP_ERREUR<<11);
         send(sock_client,&msg_err,sizeof(msg_err),0);
-        printf("requête invalide\n");
+        printf("requête invalide, code erreur 31!\n");
     }
 
     close(sock_client);
