@@ -61,35 +61,36 @@ void *gestionClient(void *arg) {
         send(sock_client, &res, sizeof(struct reponse_inscription), 0);
 
     } else if (code == REQ_CREER_GROUPE) {
-    struct reponse_creer_groupe res;
-    char nom_temp[50]; // Pour stocker le nom reçu
+    struct creer_groupe req_gp;
+    struct reponse_creer_groupe res_gp;
+    char ip_tmp[40];
 
-    // 1. Extraction rapide du nom (1 octet de longueur + le texte)
-    uint8_t len;
-    recv(sock_client, &len, 1, 0);
-    recv(sock_client, nom_temp, len, 0);
-    nom_temp[len] = '\0';
+    if (recv(sock_client, &req_gp, sizeof(struct creer_groupe), 0) <= 0) return NULL;
 
     pthread_mutex_lock(&verrou);
     if (idgroupe < 100) {
-        struct Groupe *g = &grouptab[idgroupe]; // On pointe direct sur la case
-        
-        // 2. Remplissage direct de la structure Groupe
-        g->id = idgroupe;
-        g->idadmin = entete & 0x7FF; // Ton ID est dans l'entête déjà reçue
-        g->iduser[0] = g->idadmin;
-        g->nb_iduser = 1;
-        strncpy(g->name, nom_temp, 99);
+        struct Groupe *groupe = &grouptab[idgroupe];
+        res_gp.TETE = htons((REP_CREER_GROUPE<<11)|(idgroupe&0x07FF));
+        res_gp.PORTMDIFF = htons(555);
+        sprintf(ip_tmp, "ff02::%x", idgroupe);
+        inet_pton(AF_INET6,ip_tmp, res_gp.IPMDADRR);
 
-        // 3. Préparation de la réponse réseau
-        res.TETE = htons((REP_CREER_GROUPE << 11) | (idgroupe & 0x7FF));
-        res.PORTMDIFF = htons(555);
-        sprintf(nom_temp, "ff02::%x", idgroupe); // Réutilisation de nom_temp pour l'IP
-        inet_pton(AF_INET6, nom_temp, res.IPMDADRR);
-        memcpy(g->addrmulti, res.IPMDADRR, 16);
+        groupe->id = idgroupe;
+        memcpy(groupe->addrmulti,res_gp.IPMDADRR,16);
 
-        send(sock_client, &res, sizeof(res), 0);
-        idgroupe++; // On passe au suivant
+        groupe->nbmessage=0;
+        groupe->nb_iduser= 1;
+
+        uint16_t id_admin=ntohs(req_gp.entete)&0x7FF;
+        groupe->idadmin=id_admin;
+        groupe->iduser[0] =id_admin;
+
+        int len_nom = req_gp.LEN;
+        memcpy(groupe->name, req_gp.NOMG, len_nom);
+        groupe->name[len_nom] = '\0';
+
+        send(sock_client, &res_gp, sizeof(res_gp), 0);
+        idgroupe++;
     }
     pthread_mutex_unlock(&verrou);
 } else if (code == REQ_POSTER_BILLET) {
