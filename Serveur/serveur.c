@@ -51,53 +51,48 @@ void *gestionClient(void *arg) {
         recv(sock_client, &req, sizeof(struct inscription), 0);
         
         struct reponse_inscription res;
-        res.CODEREQ = htons(REP_INSCRIPTION);
         
         pthread_mutex_lock(&verrou);
-        res.ID = htons(idFourni++);
+        uint16_t id =idFourni++;
         pthread_mutex_unlock(&verrou);
-        
+        res.entete=htons((REP_INSCRIPTION<<11)|(id&0x07FF));
         res.PORTUDP = htons(8888);
         memset(res.CLE, 0, 113);
         send(sock_client, &res, sizeof(struct reponse_inscription), 0);
 
     } else if (code == REQ_CREER_GROUPE) {
-        
-        struct creer_groupe req_gp;
-        recv(sock_client, &req_gp, sizeof(struct creer_groupe), 0);
+    struct reponse_creer_groupe res;
+    char nom_temp[50]; // Pour stocker le nom reçu
 
-        
-        struct reponse_creer_groupe res_gp;
-        pthread_mutex_lock(&verrou);
-        
-        res_gp.TETE = htons((REP_CREER_GROUPE << 11) | (idgroupe & 0x07FF));
-        pthread_mutex_unlock(&verrou);
-        
-        res_gp.PORTMDIFF = htons(555);
-        char ipmadr[40];
-        sprintf(ipmadr, "ff02::%x", idgroupe);
-        inet_pton(AF_INET6, ipmadr, res_gp.IPMDADRR);
-        send(sock_client, &res_gp, sizeof(struct reponse_creer_groupe), 0);
+    // 1. Extraction rapide du nom (1 octet de longueur + le texte)
+    uint8_t len;
+    recv(sock_client, &len, 1, 0);
+    recv(sock_client, nom_temp, len, 0);
+    nom_temp[len] = '\0';
 
-        //creation de la structure groupe a stocké dans le tableau
-        pthread_mutex_lock(&verrou);
-        struct Groupe groupe;
-        groupe.id=idgroupe;
-        memcpy(groupe.addrmulti, res_gp.IPMDADRR, sizeof(groupe.addrmulti));
-        groupe.nbmessage=0;
-        memcpy(groupe.name,req_gp.NOMG,req_gp.LEN);
-        groupe.idadmin=req_gp.CODEREQ5_ID11 & 0x7FF;
-        groupe.iduser[groupe.nb_iduser]=req_gp.CODEREQ5_ID11 & 0x7FF;
-        groupe.nb_iduser++;
-        memset(groupe.messages, 0, sizeof(groupe.messages));
-        if (idgroupe < 100) {
-            grouptab[idgroupe] = groupe;
-            idgroupe++;
-        }
+    pthread_mutex_lock(&verrou);
+    if (idgroupe < 100) {
+        struct Groupe *g = &grouptab[idgroupe]; // On pointe direct sur la case
         
-        pthread_mutex_unlock(&verrou);
+        // 2. Remplissage direct de la structure Groupe
+        g->id = idgroupe;
+        g->idadmin = entete & 0x7FF; // Ton ID est dans l'entête déjà reçue
+        g->iduser[0] = g->idadmin;
+        g->nb_iduser = 1;
+        strncpy(g->name, nom_temp, 99);
 
-    } else if (code == REQ_POSTER_BILLET) {
+        // 3. Préparation de la réponse réseau
+        res.TETE = htons((REP_CREER_GROUPE << 11) | (idgroupe & 0x7FF));
+        res.PORTMDIFF = htons(555);
+        sprintf(nom_temp, "ff02::%x", idgroupe); // Réutilisation de nom_temp pour l'IP
+        inet_pton(AF_INET6, nom_temp, res.IPMDADRR);
+        memcpy(g->addrmulti, res.IPMDADRR, 16);
+
+        send(sock_client, &res, sizeof(res), 0);
+        idgroupe++; // On passe au suivant
+    }
+    pthread_mutex_unlock(&verrou);
+} else if (code == REQ_POSTER_BILLET) {
         uint16_t id_u_be, id_g_be, z_be, len_be;
         recv(sock_client, &id_u_be, sizeof(uint16_t), 0);
         recv(sock_client, &id_g_be, sizeof(uint16_t), 0);
@@ -161,8 +156,7 @@ void *gestionClient(void *arg) {
             if (r <= 0) break;
             total_envoye += r;
         }
-    }
-    else if (code == REQ_INVITER_UTILISATEUR) {
+    }else if (code == REQ_INVITER_UTILISATEUR) {
     uint16_t id_admin = entete & 0x7FF; 
     uint16_t ligne2, id_g, nbid;
     int verif=0;
@@ -198,6 +192,13 @@ void *gestionClient(void *arg) {
     send(sock_client, &entete, sizeof(entete), 0);
     
 }
+    
+     else {
+        uint16_t msg_err=htons(REP_ERREUR<<11);
+        send(sock_client,&msg_err,sizeof(msg_err),0);
+        printf("requête invalide, code erreur 31!\n");
+    }
+    
 
     close(sock_client);
     return NULL;
