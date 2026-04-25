@@ -176,12 +176,65 @@ int main() {
             prep_billet(id_groupe_cree, msg_a_envoyer, mon_id, buffer_billet, &taille_totale);
             send(s_poste, buffer_billet, taille_totale, 0);
         }
-        else if (strncmp(tampon , "/invit", 6)==0){
+        else if (strcmp(tampon, "/invit") == 0) { // dmd invit
+            int s_inv = socket(AF_INET6, SOCK_STREAM, 0);
+            if (connect(s_inv, (struct sockaddr *)&adr_serv, sizeof(adr_serv)) != 0) {
+                perror("connect invitations");
+                continue;
+            }
+
+            uint8_t buf[16];
+            int taille = 0;
+
+            prep_demande_invitations(mon_id, buf, &taille); // dmd des invitations
+            send(s_inv, buf, taille, 0);
+
+            uint16_t entete_rep;
+            if (recv(s_inv, &entete_rep, 2, 0) <= 0) {
+                perror("recv invitations");
+                close(s_inv);
+                continue;
+            }
+
+            entete_rep = ntohs(entete_rep);
+            uint16_t code_rep = entete_rep >> 11;
+            uint16_t nb = entete_rep & 0x07FF;
+
+            if (code_rep != REP_LISTE_INVITATIONS) {
+                printf("erreur réponse invitations\n");
+                close(s_inv);
+                continue;
+            }
+
+            printf("invit reçues : %d\n", nb);
+
+            for (int i = 0; i < nb; i++) {
+                uint16_t ligne;
+                recv(s_inv, &ligne, 2, 0);
+                ligne = ntohs(ligne);
+
+                uint16_t id_g = ligne >> 5;
+                uint16_t len = ligne & 0x1F;
+
+                char nom_groupe[256];
+                memset(nom_groupe, 0, sizeof(nom_groupe));
+                recv(s_inv, nom_groupe, len, 0);
+
+                char nom_admin[11];
+                memset(nom_admin, 0, sizeof(nom_admin));
+                recv(s_inv, nom_admin, 10, 0);
+
+                printf("- groupe %d : %s, admin : %s\n", id_g, nom_groupe, nom_admin);
+            }
+
+            close(s_inv);
+        }
+        else if (strncmp(tampon , "/invit ", 7)==0){ 
             uint16_t id_g;
             uint16_t *ids=malloc(sizeof(uint16_t)*20);
             int nb_ids=0;
             int lus=0; 
-            char *tete=tampon+6; 
+            char *tete=tampon+7; 
             if (sscanf(tete, "%hu%n", &id_g, &lus) > 0) {
                 tete += lus;
                 while (sscanf(tete, "%hu%n", &ids[nb_ids], &lus) > 0) {
@@ -190,16 +243,16 @@ int main() {
                     if (nb_ids >= 20) break;
                 }
             }
-            char *buff=malloc(500); // à modifier peut être
+            char *buff=malloc(500);
             int taille_totale=0;
             prep_envoie_invitation_user(mon_id, id_g,ids,nb_ids, buff, &taille_totale);
             int envoye=0;
             while(envoye< taille_totale){
-                envoye+=send(s_poste,buff,taille_totale-envoye,0);
+                envoye+=send(s_poste,buff+envoye,taille_totale-envoye,0);
             }
 
+            free(ids);
             free(buff);
-
         }
         else if (strlen(tampon) > 0) { 
             printf("commande invalide il faut taper /post <msg> ou /hist\n");

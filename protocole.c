@@ -123,3 +123,9 @@ void prep_creer_groupe(uint16_t id, char *nom_grp, uint8_t *buf, int*taille_tota
     i+=len_nom;
     *taille_total=i;
 }
+
+void prep_demande_invitations(uint16_t id_user, uint8_t *buf, int *taille_total) {
+    uint16_t entete = htons((REQ_LISTE_INVITATIONS << 11) | (id_user & 0x07FF));
+    memcpy(buf, &entete, 2);
+    *taille_total = 2;
+}

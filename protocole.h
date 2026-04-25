@@ -12,6 +12,8 @@
 #define REP_LISTE_BILLET 17
 #define REP_NOTIF_BILLET 18
 #define REP_ERREUR 31
+#define REQ_LISTE_INVITATIONS 6
+#define REP_LISTE_INVITATIONS 7
 
 //certain protocoles pas respecter
 
@@ -70,3 +72,4 @@ void prep_billet(uint16_t id_groupe, char *msg, uint16_t id_user, uint8_t *buffe
 
 void req_inscription(struct inscription req,uint8_t *buf,ssize_t *taille);
 void prep_creer_groupe(uint16_t id, char *nom_grp, uint8_t *buf, int*taille_total);
+void prep_demande_invitations(uint16_t id_user, uint8_t *buf, int *taille_total);

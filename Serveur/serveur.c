@@ -80,6 +80,7 @@ void *gestionClient(void *arg) {
 
         groupe->nbmessage=0;
         groupe->nb_iduser= 1;
+        groupe->nb_idattente=0;
 
         uint16_t id_admin=ntohs(req_gp.entete)&0x7FF;
         groupe->idadmin=id_admin;
@@ -157,42 +158,88 @@ void *gestionClient(void *arg) {
             if (r <= 0) break;
             total_envoye += r;
         }
-    }else if (code == REQ_INVITER_UTILISATEUR) {
-    uint16_t id_admin = entete & 0x7FF; 
-    uint16_t ligne2, id_g, nbid;
-    int verif=0;
-    if (recv(sock_client, &ligne2, 2, 0) < 2) return NULL;
-    ligne2 = ntohs(ligne2);
-    id_g = (ligne2 >> 5) & 0x7FF;
-    nbid = ligne2 & 0x1F;
-    pthread_mutex_lock(&verrou);
-    struct Groupe *g;
-    for(int i=0; i<sizeof(grouptab )/sizeof(grouptab[0]); i++){
-        if(grouptab[i].id==id_g){
-            verif=1;
-            g = &grouptab[i];
-            break;
-        }
-    }
-    if(verif==0){
-        perror("l'id de groupe n'existe pas ");
         
-    }else{
-        for (int j = 0; j<nbid; j++) {
-        uint16_t val_invit;
-        recv(sock_client, &val_invit, 2, 0);
-        if (g->id == id_g && g->idadmin == id_admin) {
-            uint16_t id_invite = ntohs(val_invit) >> 5;
-            g->idattente[g->nb_idattente] = id_invite; //attention à la limite des 100 à clarifier
+    }else if (code == REQ_LISTE_INVITATIONS) {
+    uint16_t id_user = entete & 0x07FF;
+
+    uint8_t buffer_rep[4096];
+    int pos = 2;
+    uint16_t nb = 0;
+
+    pthread_mutex_lock(&verrou);
+
+    for (int i = 0; i < idgroupe; i++) {
+        struct Groupe *g = &grouptab[i];
+
+        for (int j = 0; j < g->nb_idattente; j++) {
+            if (g->idattente[j] == id_user) {
+                uint16_t len_nom = strlen(g->name);
+                if (len_nom > 31) len_nom = 31;
+
+                uint16_t ligne = htons(((g->id & 0x07FF) << 5) | (len_nom & 0x1F));
+                memcpy(buffer_rep + pos, &ligne, 2);
+                pos += 2;
+
+                memcpy(buffer_rep + pos, g->name, len_nom);
+                pos += len_nom;
+
+                char nom_admin[10];
+                memset(nom_admin, 0, 10);
+                snprintf(nom_admin, 10, "admin%u", g->idadmin);
+
+                memcpy(buffer_rep + pos, nom_admin, 10);
+                pos += 10;
+
+                nb++;
+            }
         }
     }
 
-    }
     pthread_mutex_unlock(&verrou);
-    uint16_t entete= htons((REP_INVITER_UTILISATEUR & 0x1F)<<11);
-    send(sock_client, &entete, sizeof(entete), 0);
-    
-}
+
+    uint16_t entete_rep = htons((REP_LISTE_INVITATIONS << 11) | (nb & 0x07FF));
+    memcpy(buffer_rep, &entete_rep, 2);
+
+    send(sock_client, buffer_rep, pos, 0);
+}else if (code == REQ_INVITER_UTILISATEUR) {
+        uint16_t id_admin = entete & 0x7FF; 
+        uint16_t ligne2, id_g, nbid;
+        int verif=0;
+        if (recv(sock_client, &ligne2, 2, 0) < 2) return NULL;
+        ligne2 = ntohs(ligne2);
+        id_g = (ligne2 >> 5) & 0x7FF;
+        nbid = ligne2 & 0x1F;
+        pthread_mutex_lock(&verrou);
+        struct Groupe *g;
+        for(int i=0; i<sizeof(grouptab )/sizeof(grouptab[0]); i++){
+            if(grouptab[i].id==id_g){
+                verif=1;
+                g = &grouptab[i];
+                break;
+            }
+        }
+        if(verif==0){
+            perror("l'id de groupe n'existe pas ");
+            
+        }else{
+            for (int j = 0; j<nbid; j++) {
+                uint16_t val_invit;
+                recv(sock_client, &val_invit, 2, 0);
+                if (g->id == id_g && g->idadmin == id_admin) {
+                    uint16_t id_invite = ntohs(val_invit) >> 5;
+                    if (g->nb_idattente < 100) {
+                        g->idattente[g->nb_idattente] = id_invite;
+                        g->nb_idattente++;
+                    }            
+                }
+            }
+
+        }
+        pthread_mutex_unlock(&verrou);
+        uint16_t entete= htons((REP_INVITER_UTILISATEUR & 0x1F)<<11);
+        send(sock_client, &entete, sizeof(entete), 0);
+        
+    }
     
      else {
         uint16_t msg_err=htons(REP_ERREUR<<11);
