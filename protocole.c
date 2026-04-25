@@ -129,3 +129,12 @@ void prep_demande_invitations(uint16_t id_user, uint8_t *buf, int *taille_total)
     memcpy(buf, &entete, 2);
     *taille_total = 2;
 }
+void prep_reponse_invitation(uint16_t id_user, uint16_t id_groupe, uint16_t an, uint8_t *buf, int *taille_total) {
+    uint16_t entete = htons((REQ_REPONDRE_INVITATION << 11) | (id_user & 0x07FF));
+    uint16_t ligne2 = htons(((id_groupe & 0x07FF) << 5) | ((an & 0x03) << 3));
+
+    memcpy(buf, &entete, 2);
+    memcpy(buf + 2, &ligne2, 2);
+
+    *taille_total = 4;
+}

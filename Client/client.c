@@ -253,7 +253,30 @@ int main() {
 
             free(ids);
             free(buff);
+        }else if (strncmp(tampon, "/repinvit ", 10) == 0) {
+            uint16_t id_g;
+            uint16_t an;
+
+            if (sscanf(tampon + 10, "%hu %hu", &id_g, &an) != 2) {
+                printf("usage : /repinvit <id_groupe> <0_refuser_1_accepter_2_quitter>\n");
+                continue;
+            }
+
+            int s_rep = socket(AF_INET6, SOCK_STREAM, 0);
+            if (connect(s_rep, (struct sockaddr *)&adr_serv, sizeof(adr_serv)) != 0) {
+                perror("err connect reponse invitation");
+                continue;
+            }
+
+            uint8_t buf[16];
+            int taille = 0;
+
+            prep_reponse_invitation(mon_id, id_g, an, buf, &taille);
+            send(s_rep, buf, taille, 0);
+
+            close(s_rep);
         }
+        
         else if (strlen(tampon) > 0) { 
             printf("commande invalide il faut taper /post <msg> ou /hist\n");
         }

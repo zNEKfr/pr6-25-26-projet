@@ -14,6 +14,8 @@
 #define REP_ERREUR 31
 #define REQ_LISTE_INVITATIONS 6
 #define REP_LISTE_INVITATIONS 7
+#define REQ_REPONDRE_INVITATION 8
+
 
 //certain protocoles pas respecter
 
@@ -73,3 +75,4 @@ void prep_billet(uint16_t id_groupe, char *msg, uint16_t id_user, uint8_t *buffe
 void req_inscription(struct inscription req,uint8_t *buf,ssize_t *taille);
 void prep_creer_groupe(uint16_t id, char *nom_grp, uint8_t *buf, int*taille_total);
 void prep_demande_invitations(uint16_t id_user, uint8_t *buf, int *taille_total);
+void prep_reponse_invitation(uint16_t id_user, uint16_t id_groupe, uint16_t an, uint8_t *buf, int *taille_total);
