@@ -121,18 +121,20 @@ int main() {
         nom_grp[strcspn(nom_grp,"\n")]='\0';
     }
     uint8_t buf_reqgrp[512];
-    int taille_req;
-    prep_creer_groupe(mon_id,nom_grp,buf_reqgrp,&taille_req);
-    send(s_grp,buf_reqgrp,taille_req,0);
+    int taille_reqgrp;
+    prep_creer_groupe(mon_id,nom_grp,buf_reqgrp,&taille_reqgrp);
+    send(s_grp,buf_reqgrp,taille_reqgrp,0);
 
     struct reponse_creer_groupe res_gp;
     recv(s_grp, &res_gp, sizeof(struct reponse_creer_groupe), 0);
-    uint16_t entete_recue = ntohs(res_gp.TETE)>>11;
-    if (entete_recue != REP_CREER_GROUPE) {
+
+    uint16_t entete_recue = ntohs(res_gp.TETE);
+    uint16_t code_grp=entete_recue>>11;
+    uint16_t id_groupe_cree=entete_recue & 0x07FF;
+    if (code_grp != REP_CREER_GROUPE) {
         printf("erreur ,le serveur a refusé creation grp ( nom invalide ou req mal formé) \n");
         return 1;
     }
-    uint16_t id_groupe_cree = entete_recue & 0x07FF;
 
     struct notif_config *config = malloc(sizeof(struct notif_config));
     config->port = ntohs(res_gp.PORTMDIFF);
@@ -196,7 +198,6 @@ int main() {
                 envoye+=send(s_poste,buff,taille_totale-envoye,0);
             }
 
-            free(taille_totale);
             free(buff);
 
         }

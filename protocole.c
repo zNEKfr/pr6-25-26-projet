@@ -21,8 +21,8 @@ void req_inscription(struct inscription req, uint8_t *buf, ssize_t *taille){
 }
 
 void prep_billet(uint16_t id_groupe, char *msg, uint16_t id_utilisateur, uint8_t *buffer, int *lenTotal) {
-    uint16_t entete = htons((12 << 11) | (id_groupe & 0x07FF));
-    uint16_t id_u = htons(id_utilisateur);
+    uint16_t entete = htons((REP_POSTER_BILLET << 11) | (id_utilisateur & 0x07FF));
+    uint16_t id_g = htons(id_groupe);
     uint16_t zeros = 0;
     uint16_t len = htons((uint16_t)strlen(msg));
 
@@ -31,7 +31,7 @@ void prep_billet(uint16_t id_groupe, char *msg, uint16_t id_utilisateur, uint8_t
     memcpy(buffer + i, &entete, sizeof(uint16_t));
     i += sizeof(uint16_t);
 
-    memcpy(buffer + i, &id_u, sizeof(uint16_t));
+    memcpy(buffer + i, &id_g, sizeof(uint16_t));
     i += sizeof(uint16_t);
 
     memcpy(buffer + i, &zeros, sizeof(uint16_t));
@@ -54,7 +54,7 @@ void extraire_demande_liste(uint16_t entete, uint8_t *reststruct, uint16_t *id_u
     *id_u = entete & 0x07FF; // les 5 premiers bits ont dehja été absorbé
     memcpy(&ligne2, reststruct, 2);
     memcpy(&ligne3, reststruct + 2, 2);
-    *id_g = ntohs(ligne2) >> 5; 
+    *id_g = ntohs(ligne2) & 0x07FF; 
     uint16_t tmp = ntohs(ligne3);
     //tiki taka
     *numb = tmp >> 8;      
@@ -109,7 +109,7 @@ void prep_authentification(struct auth *paquet , uint16_t id){ // pr dire au ser
 }
 
 
-void prep_creer_groupe(uint16_t id, char *nom_grp, uint8_t buf, int*taille_total){
+void prep_creer_groupe(uint16_t id, char *nom_grp, uint8_t *buf, int*taille_total){
     uint16_t entete=htons((REQ_CREER_GROUPE<<11)|(id&0x07FF));
     uint16_t len_nom=(uint16_t)strlen(nom_grp);
     uint16_t len=htons(len_nom);

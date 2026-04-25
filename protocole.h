@@ -69,4 +69,4 @@ void prep_authentification(struct auth *paquet, uint16_t id);
 void prep_billet(uint16_t id_groupe, char *msg, uint16_t id_user, uint8_t *buffer, int *lenTotal);
 
 void req_inscription(struct inscription req,uint8_t *buf,ssize_t *taille);
-void prep_creer_groupe(uint16_t id, char *nom_grp, uint8_t buf, int*taille_total);
+void prep_creer_groupe(uint16_t id, char *nom_grp, uint8_t *buf, int*taille_total);
