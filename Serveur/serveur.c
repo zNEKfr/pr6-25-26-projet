@@ -94,48 +94,43 @@ void *gestionClient(void *arg) {
         idgroupe++;
     }
     pthread_mutex_unlock(&verrou);
-} else if (code == REQ_POSTER_BILLET) {
-        uint16_t id_u_be, id_g_be, z_be, len_be;
-        recv(sock_client, &id_u_be, sizeof(uint16_t), 0);
-        recv(sock_client, &id_g_be, sizeof(uint16_t), 0);
-        recv(sock_client, &z_be, sizeof(uint16_t), 0);
+    }else if (code == REQ_POSTER_BILLET) {
+        uint16_t id_u = entete & 0x07FF;
+        uint16_t ligne_idg;
+        uint16_t len_be;
+
+        recv(sock_client, &ligne_idg, sizeof(uint16_t), 0);
         recv(sock_client, &len_be, sizeof(uint16_t), 0);
 
+        ligne_idg = ntohs(ligne_idg);
+        uint16_t id_g = ligne_idg >> 5;
+
         uint16_t len = ntohs(len_be);
+
         char msg[512];
         memset(msg, 0, sizeof(msg));
         recv(sock_client, msg, (len < 511) ? len : 511, 0);
 
         pthread_mutex_lock(&verrou);
-        uint16_t id_u = ntohs(id_u_be);
-        uint16_t id_g = ntohs(id_g_be);
+
         if(enregistrer_message_groupe(grouptab, id_g, id_u, msg, len)==0){
-            envoyer_notif_billet(ntohs(id_g_be));
-            uint16_t rep_code = htons(REP_POSTER_BILLET);
-            uint16_t rep_idg = id_g_be;
-                    
-            int16_t num_billet = grouptab[id_g].nbmessage - 1;
-                    
-            uint16_t rep_numb = htons(num_billet);
-            uint16_t rep_zeros = 0;
-                    
-             uint8_t buf_rep[8];
+            envoyer_notif_billet(id_g);
 
-            memcpy(buf_rep, &rep_code, 2);
-            memcpy(buf_rep + 2, &rep_idg, 2);
-            memcpy(buf_rep + 4, &rep_numb, 2);
-            memcpy(buf_rep + 6, &rep_zeros, 2);
+            uint16_t num_billet = grouptab[id_g].nbmessage - 1;
 
-            int envoi = 0;
-            while (envoi < 8) {
-                int r = send(sock_client, (char *)buf_rep + envoi, 8 - envoi, 0);
-                if (r <= 0) break;
-                envoi += r;
-                }
-        }     
+            uint16_t rep_entete = htons((REP_POSTER_BILLET << 11) | (id_g & 0x07FF));
+            uint16_t rep_numb = htons(num_billet << 5);
+
+            uint8_t buf_rep[4];
+
+            memcpy(buf_rep, &rep_entete, 2);
+            memcpy(buf_rep + 2, &rep_numb, 2);
+
+            send(sock_client, buf_rep, 4, 0);
+        }
+
         pthread_mutex_unlock(&verrou);
-
-    }else if (code == REQ_LISTE_BILLET) {
+    } else if (code == REQ_LISTE_BILLET) {
         uint16_t id_u, id_g, numb, numr;
         struct MessageStocke *resultats[1000]; 
         uint8_t reste_requete[4];
@@ -159,7 +154,7 @@ void *gestionClient(void *arg) {
             total_envoye += r;
         }
         
-    }else if (code == REQ_LISTE_INVITATIONS) {
+    } else if (code == REQ_LISTE_INVITATIONS) {
     uint16_t id_user = entete & 0x07FF;
 
     uint8_t buffer_rep[4096];
@@ -202,44 +197,53 @@ void *gestionClient(void *arg) {
 
     send(sock_client, buffer_rep, pos, 0);
 }else if (code == REQ_INVITER_UTILISATEUR) {
-        uint16_t id_admin = entete & 0x7FF; 
-        uint16_t ligne2, id_g, nbid;
-        int verif=0;
-        if (recv(sock_client, &ligne2, 2, 0) < 2) return NULL;
-        ligne2 = ntohs(ligne2);
-        id_g = (ligne2 >> 5) & 0x7FF;
-        nbid = ligne2 & 0x1F;
-        pthread_mutex_lock(&verrou);
-        struct Groupe *g;
-        for(int i=0; i<sizeof(grouptab )/sizeof(grouptab[0]); i++){
-            if(grouptab[i].id==id_g){
-                verif=1;
-                g = &grouptab[i];
-                break;
-            }
+    uint16_t id_admin = entete & 0x7FF; 
+    uint16_t ligne2, id_g, nbid;
+    int verif = 0;
+
+    if (recv(sock_client, &ligne2, 2, 0) < 2) return NULL;
+
+    ligne2 = ntohs(ligne2);
+    id_g = (ligne2 >> 5) & 0x7FF;
+    nbid = ligne2 & 0x1F;
+
+    printf("invitation: admin=%d groupe=%d nbid=%d\n", id_admin, id_g, nbid);
+
+    pthread_mutex_lock(&verrou);
+
+    struct Groupe *g = NULL;
+    for (int i = 0; i < idgroupe; i++) {
+        if (grouptab[i].id == id_g) {
+            verif = 1;
+            g = &grouptab[i];
+            break;
         }
-        if(verif==0){
-            perror("l'id de groupe n'existe pas ");
-            
-        }else{
-            for (int j = 0; j<nbid; j++) {
-                uint16_t val_invit;
-                recv(sock_client, &val_invit, 2, 0);
-                if (g->id == id_g && g->idadmin == id_admin) {
-                    uint16_t id_invite = ntohs(val_invit) >> 5;
-                    if (g->nb_idattente < 100) {
-                        g->idattente[g->nb_idattente] = id_invite;
-                        g->nb_idattente++;
-                    }            
+    }
+
+    if (verif == 0) {
+        printf("groupe %d inexistant\n", id_g);
+    } else {
+        for (int j = 0; j < nbid; j++) {
+            uint16_t val_invit;
+            recv(sock_client, &val_invit, 2, 0);
+            uint16_t id_invite = ntohs(val_invit) & 0x07FF;
+            if (g->id == id_g && g->idadmin == id_admin) {
+                if (g->nb_idattente < 100) {
+                    g->idattente[g->nb_idattente] = id_invite;
+
+                    printf("invitation: ajout user %d au groupe %d\n", id_invite, id_g);
+
+                    g->nb_idattente++;
                 }
             }
-
         }
-        pthread_mutex_unlock(&verrou);
-        uint16_t entete= htons((REP_INVITER_UTILISATEUR & 0x1F)<<11);
-        send(sock_client, &entete, sizeof(entete), 0);
-        
-   }else if (code == REQ_REPONDRE_INVITATION) {
+    }
+
+    pthread_mutex_unlock(&verrou);
+
+    uint16_t entete_rep = htons((REP_INVITER_UTILISATEUR << 11));
+    send(sock_client, &entete_rep, 2, 0);
+}else if (code == REQ_REPONDRE_INVITATION) {
     uint16_t id_user = entete & 0x07FF;
     uint16_t ligne2;
 

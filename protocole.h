@@ -1,4 +1,10 @@
 #include <stdint.h>
+#include <sys/types.h> // pour ssize_t 
+#include "historique.h"
+
+#ifndef PROTOCOLE_H// pour éviter les inclusions multiples
+#define PROTOCOLE_H
+
 
 #define REQ_INSCRIPTION 1
 #define REP_INSCRIPTION 2
@@ -16,6 +22,8 @@
 #define REP_LISTE_INVITATIONS 7
 #define REQ_REPONDRE_INVITATION 8
 #define REP_REPONDRE_INVITATION 9
+#define REQ_LISTE_MEMBRES 10
+#define REP_LISTE_MEMBRES 11
 
 
 //certain protocoles pas respecter
@@ -77,3 +85,9 @@ void req_inscription(struct inscription req,uint8_t *buf,ssize_t *taille);
 void prep_creer_groupe(uint16_t id, char *nom_grp, uint8_t *buf, int*taille_total);
 void prep_demande_invitations(uint16_t id_user, uint8_t *buf, int *taille_total);
 void prep_reponse_invitation(uint16_t id_user, uint16_t id_groupe, uint16_t an, uint8_t *buf, int *taille_total);
+void prep_demande_membres(uint16_t id_user, uint16_t id_groupe, uint8_t *buf, int *taille_total);
+void extraire_demande_liste(uint16_t entete, uint8_t *reststruct,uint16_t *id_u, uint16_t *id_g, uint16_t *numb, uint16_t *numr);
+void prep_envoie_listebillet(uint16_t id_groupe, uint16_t nb_billets,struct MessageStocke **messages, uint8_t *buf, int *lenTotal);
+void prep_envoie_invitation_user(int id, int idg, uint16_t tab[], int nbid, char *buff, int *taille_total);
+
+#endif

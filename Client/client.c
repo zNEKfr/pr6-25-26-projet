@@ -81,8 +81,10 @@ int main() {
     inet_pton(AF_INET6, "::1", &adr_serv.sin6_addr); 
 
     int inscr = socket(AF_INET6, SOCK_STREAM, 0);
-    if (connect(inscr, (struct sockaddr *)&adr_serv, sizeof(adr_serv)) != 0) return 1;
-
+    if (connect(inscr, (struct sockaddr *)&adr_serv, sizeof(adr_serv)) != 0) {
+        perror("connect inscription");
+        return 1;
+    }
     struct inscription ma_req;
     ma_req.CODEREQ = htons(REQ_INSCRIPTION);
     printf("entrez votre pseudo : ");
@@ -131,6 +133,7 @@ int main() {
     uint16_t entete_recue = ntohs(res_gp.TETE);
     uint16_t code_grp=entete_recue>>11;
     uint16_t id_groupe_cree=entete_recue & 0x07FF;
+    printf("mon id = %d, groupe  = %d\n", mon_id, id_groupe_cree);
     if (code_grp != REP_CREER_GROUPE) {
         printf("erreur ,le serveur a refusé creation grp ( nom invalide ou req mal formé) \n");
         return 1;
@@ -159,17 +162,17 @@ int main() {
             break;
         } 
         else if (strcmp(tampon, "/hist") == 0) {
-            struct auth badge;
-            prep_authentification(&badge, mon_id); 
-            send(s_poste, &badge, sizeof(struct auth), 0);
+            //struct auth badge;
+            //prep_authentification(&badge, mon_id); 
+            //send(s_poste, &badge, sizeof(struct auth), 0);
             dmd_list_msg(s_poste, mon_id, id_groupe_cree);
         }
         else if (strncmp(tampon, "/post ", 6) == 0) { 
             char *msg_a_envoyer = tampon + 6; 
 
-            struct auth badge;
-            prep_authentification(&badge, mon_id); 
-            send(s_poste, &badge, sizeof(struct auth), 0);
+            //struct auth badge;
+            //prep_authentification(&badge, mon_id); 
+            //send(s_poste, &badge, sizeof(struct auth), 0);
             
             uint8_t buffer_billet[1000];
             int taille_totale;
@@ -191,7 +194,7 @@ int main() {
 
             uint16_t entete_rep;
             if (recv(s_inv, &entete_rep, 2, 0) <= 0) {
-                perror("recv invitations");
+                perror("erreur -> recv invitations");
                 close(s_inv);
                 continue;
             }
@@ -230,29 +233,45 @@ int main() {
             close(s_inv);
         }
         else if (strncmp(tampon , "/invit ", 7)==0){ 
-            uint16_t id_g;
-            uint16_t *ids=malloc(sizeof(uint16_t)*20);
-            int nb_ids=0;
-            int lus=0; 
-            char *tete=tampon+7; 
-            if (sscanf(tete, "%hu%n", &id_g, &lus) > 0) {
-                tete += lus;
-                while (sscanf(tete, "%hu%n", &ids[nb_ids], &lus) > 0) {
-                    nb_ids++;
-                    tete += lus; 
-                    if (nb_ids >= 20) break;
-                }
-            }
-            char *buff=malloc(500);
-            int taille_totale=0;
-            prep_envoie_invitation_user(mon_id, id_g,ids,nb_ids, buff, &taille_totale);
-            int envoye=0;
-            while(envoye< taille_totale){
-                envoye+=send(s_poste,buff+envoye,taille_totale-envoye,0);
-            }
+        uint16_t id_g;
+        uint16_t *ids=malloc(sizeof(uint16_t)*20);
+        int nb_ids=0;
+        int lus=0; 
+        char *tete=tampon+7; 
 
+        if (sscanf(tete, "%hu%n", &id_g, &lus) > 0) {
+            tete += lus;
+            while (sscanf(tete, "%hu%n", &ids[nb_ids], &lus) > 0) {
+                nb_ids++;
+                tete += lus; 
+                if (nb_ids >= 20) break;
+            }
+        }
+
+        int s_invite = socket(AF_INET6, SOCK_STREAM, 0);
+        if (connect(s_invite, (struct sockaddr *)&adr_serv, sizeof(adr_serv)) != 0) {
+            perror("connect envoyer invitation");
             free(ids);
-            free(buff);
+            continue;
+        }
+
+        char *buff=malloc(500);
+        int taille_totale=0;
+        prep_envoie_invitation_user(mon_id, id_g, ids, nb_ids, buff, &taille_totale);
+
+        int envoye=0;
+        while(envoye< taille_totale){
+            int r = send(s_invite, buff+envoye, taille_totale-envoye, 0);
+            if (r <= 0) break;
+            envoye += r;
+        }
+
+        uint16_t rep;
+        recv(s_invite, &rep, 2, 0);
+
+        free(ids);
+        free(buff);
+        close(s_invite);
         }else if (strncmp(tampon, "/repinvit ", 10) == 0) {
             uint16_t id_g;
             uint16_t an;
@@ -264,7 +283,7 @@ int main() {
 
             int s_rep = socket(AF_INET6, SOCK_STREAM, 0);
             if (connect(s_rep, (struct sockaddr *)&adr_serv, sizeof(adr_serv)) != 0) {
-                perror("err connect reponse invitation");
+                perror("erreur au niveau connect reponse invitation");
                 continue;
             }
 
@@ -276,7 +295,7 @@ int main() {
 
             uint16_t rep;
             if (recv(s_rep, &rep, 2, 0) <= 0) {
-                perror("err recv reponse invitation");
+                perror("erreur au niveau recv reponse invitation");
                 close(s_rep);
                 continue;
             }
@@ -294,6 +313,28 @@ int main() {
 
             close(s_rep);
         }
+        else if (strncmp(tampon, "/membres ", 9) == 0) {
+        uint16_t id_g;
+
+        if (sscanf(tampon + 9, "%hu", &id_g) != 1) {
+            printf("usage : /membres <id_groupe>\n");
+            continue;
+        }
+
+        int s_mem = socket(AF_INET6, SOCK_STREAM, 0);
+        if (connect(s_mem, (struct sockaddr *)&adr_serv, sizeof(adr_serv)) != 0) {
+            perror("err au niveau connect membres");
+            continue;
+        }
+
+        uint8_t buf[16];
+        int taille = 0;
+
+        prep_demande_membres(mon_id, id_g, buf, &taille);
+        send(s_mem, buf, taille, 0);
+
+        close(s_mem);
+    }
         
         else if (strlen(tampon) > 0) { 
             printf("commande invalide il faut taper /post <msg> ou /hist\n");
