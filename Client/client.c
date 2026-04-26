@@ -86,7 +86,7 @@ int main() {
         return 1;
     }
     struct inscription ma_req;
-    ma_req.CODEREQ = htons(REQ_INSCRIPTION);
+    ma_req.CODEREQ5_011 = htons(REQ_INSCRIPTION<<11);
     printf("entrez votre pseudo : ");
     memset(ma_req.NOM, 0, 10);
     if(fgets(ma_req.NOM, 10, stdin) != NULL) ma_req.NOM[strcspn(ma_req.NOM, "\n")] = '\0';

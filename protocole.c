@@ -9,9 +9,9 @@
 void req_inscription(struct inscription req, uint8_t *buf, ssize_t *taille){
     *taille = 0;
 
-    uint16_t entete = htons(1 << 11); 
+    uint16_t entete = req.CODEREQ5_011;
     memcpy(buf + *taille, &entete, 2);
-    *taille += 2;
+    *taille+=2;
 
     memcpy(buf + *taille, req.NOM, 10);
     *taille += 10;
@@ -22,8 +22,7 @@ void req_inscription(struct inscription req, uint8_t *buf, ssize_t *taille){
 
 void prep_billet(uint16_t id_groupe, char *msg, uint16_t id_utilisateur, uint8_t *buffer, int *lenTotal) {
     uint16_t entete = htons((REQ_POSTER_BILLET << 11) | (id_utilisateur & 0x07FF));
-    uint16_t id_g = htons(id_groupe);
-    uint16_t zeros = 0;
+    uint16_t id_g_z = htons((id_groupe&0x07FF)<<5);
     uint16_t len = htons((uint16_t)strlen(msg));
 
     int i = 0;
@@ -31,11 +30,9 @@ void prep_billet(uint16_t id_groupe, char *msg, uint16_t id_utilisateur, uint8_t
     memcpy(buffer + i, &entete, sizeof(uint16_t));
     i += sizeof(uint16_t);
 
-    memcpy(buffer + i, &id_g, sizeof(uint16_t));
+    memcpy(buffer + i, &id_g_z, sizeof(uint16_t));
     i += sizeof(uint16_t);
 
-    memcpy(buffer + i, &zeros, sizeof(uint16_t));
-    i += sizeof(uint16_t);
 
     memcpy(buffer + i, &len, sizeof(uint16_t));
     i += sizeof(uint16_t);
@@ -97,7 +94,7 @@ void prep_envoie_invitation_user(int id, int idg, uint16_t tab[], int nbid, char
 
 void prep_envoie_listebillet(uint16_t id_groupe, uint16_t nb_billets, struct MessageStocke **messages, uint8_t *buf, int *lenTotal) { //len total à 1000 mais à voir en fonction des differents paramètres à prendre en compte 
     int tete_ecriture = 0;
-    uint16_t entete = htons((17 << 11) | (id_groupe & 0x07FF));
+    uint16_t entete = htons((REP_LISTE_BILLET << 11) | (id_groupe & 0x07FF));
     memcpy(buf + tete_ecriture, &entete, 2);
     tete_ecriture += 2;
     uint16_t nb_be = htons(nb_billets);

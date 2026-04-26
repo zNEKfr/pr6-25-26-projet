@@ -1,9 +1,10 @@
+#ifndef PROTOCOLE_H// pour éviter les inclusions multiples
+#define PROTOCOLE_H
 #include <stdint.h>
 #include <sys/types.h> // pour ssize_t 
 #include "historique.h"
 
-#ifndef PROTOCOLE_H// pour éviter les inclusions multiples
-#define PROTOCOLE_H
+
 
 
 #define REQ_INSCRIPTION 1
@@ -30,9 +31,9 @@
 
 
 struct inscription {
-    uint16_t CODEREQ;
+    uint16_t CODEREQ5_011;
     char NOM[10];
-    char CLE[113];  
+    char CLE[113];
     //uint16_t portudp;
 };
 
