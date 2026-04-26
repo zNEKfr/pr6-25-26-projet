@@ -76,7 +76,6 @@ void dmd_list_msg(int fd, uint16_t id_u , uint16_t id_g){
         uint16_t len = ntohs(len_mess);
         char data[512];
         memset(data, 0, sizeof(data));
-        if (len > 511) len = 511; //securisation 
         if (recv(fd, data, len, 0) <= 0) break;
 
         printf("  [#%d r%d] user %d : %s\n", numb, numr, id_auteur, data);
@@ -157,8 +156,7 @@ int main() {
     pthread_create(&thread_id, NULL, ecouter_notif, config); 
     close(s_grp);
 
-    int s_poste = socket(AF_INET6, SOCK_STREAM, 0);
-    if (connect(s_poste, (struct sockaddr *)&adr_serv, sizeof(adr_serv)) != 0) return 1;
+    
 
     char tampon[512];
     printf("entre ton msg ou fait ctrl+d pr quitter:\n");
@@ -172,14 +170,18 @@ int main() {
             break;
         } 
         else if (strcmp(tampon, "/hist") == 0) {
+            int s_hist = socket(AF_INET6, SOCK_STREAM, 0);
+            if (connect(s_hist, (struct sockaddr *)&adr_serv, sizeof(adr_serv)) != 0) return 1;
             //struct auth badge;
             //prep_authentification(&badge, mon_id); 
             //send(s_poste, &badge, sizeof(struct auth), 0);
-            dmd_list_msg(s_poste, mon_id, id_groupe_cree);
+            dmd_list_msg(s_hist, mon_id, id_groupe_cree);
+            close(s_hist);
         }
         else if (strncmp(tampon, "/post ", 6) == 0) { 
+            int s_post=socket(AF_INET6,SOCK_STREAM,0);
+            connect(s_post,(struct sockaddr *) &adr_serv , sizeof(adr_serv));
             char *msg_a_envoyer = tampon + 6; 
-
             //struct auth badge;
             //prep_authentification(&badge, mon_id); 
             //send(s_poste, &badge, sizeof(struct auth), 0);
@@ -187,7 +189,8 @@ int main() {
             uint8_t buffer_billet[1000];
             int taille_totale;
             prep_billet(id_groupe_cree, msg_a_envoyer, mon_id, buffer_billet, &taille_totale);
-            send(s_poste, buffer_billet, taille_totale, 0);
+            send(s_post, buffer_billet, taille_totale, 0);
+            close(s_post);
         }
         else if (strcmp(tampon, "/invit") == 0) { // dmd invit
             int s_inv = socket(AF_INET6, SOCK_STREAM, 0);
@@ -351,6 +354,5 @@ int main() {
         }
     }
 
-    close(s_poste);
     return 0;
 }
