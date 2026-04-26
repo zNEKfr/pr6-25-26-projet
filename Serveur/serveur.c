@@ -226,7 +226,7 @@ void *gestionClient(void *arg) {
         for (int j = 0; j < nbid; j++) {
             uint16_t val_invit;
             recv(sock_client, &val_invit, 2, 0);
-            uint16_t id_invite = ntohs(val_invit) & 0x07FF;
+            uint16_t id_invite = ntohs(val_invit) >> 5;
             if (g->id == id_g && g->idadmin == id_admin) {
                 if (g->nb_idattente < 100) {
                     g->idattente[g->nb_idattente] = id_invite;
