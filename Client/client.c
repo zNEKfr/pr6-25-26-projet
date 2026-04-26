@@ -274,6 +274,24 @@ int main() {
             prep_reponse_invitation(mon_id, id_g, an, buf, &taille);
             send(s_rep, buf, taille, 0);
 
+            uint16_t rep;
+            if (recv(s_rep, &rep, 2, 0) <= 0) {
+                perror("err recv reponse invitation");
+                close(s_rep);
+                continue;
+            }
+
+            rep = ntohs(rep);
+            uint16_t code_rep = rep >> 11;
+
+            if (code_rep == REP_REPONDRE_INVITATION) {
+                printf("réponse de l'invitation enregistree\n");
+            } else if (code_rep == REP_ERREUR) {
+                printf("erreur : réponse invitation refusée\n");
+            } else {
+                printf("code de reponse inattendue : %d\n", code_rep);
+            }
+
             close(s_rep);
         }
         

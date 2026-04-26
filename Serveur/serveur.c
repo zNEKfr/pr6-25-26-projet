@@ -239,26 +239,82 @@ void *gestionClient(void *arg) {
         uint16_t entete= htons((REP_INVITER_UTILISATEUR & 0x1F)<<11);
         send(sock_client, &entete, sizeof(entete), 0);
         
-    }
-        else if (code == REQ_REPONDRE_INVITATION) {
-        uint16_t id_user = entete & 0x07FF;
-        uint16_t ligne2;
+   }else if (code == REQ_REPONDRE_INVITATION) {
+    uint16_t id_user = entete & 0x07FF;
+    uint16_t ligne2;
 
-        if (recv(sock_client, &ligne2, 2, 0) < 2) {
-            close(sock_client);
-            return NULL;
+    if (recv(sock_client, &ligne2, 2, 0) < 2) {
+        close(sock_client);
+        return NULL;
+    }
+
+    ligne2 = ntohs(ligne2);
+
+    uint16_t id_g = (ligne2 >> 5) & 0x07FF;
+    uint16_t an = (ligne2 >> 3) & 0x03;
+
+    pthread_mutex_lock(&verrou);
+
+    int trouve = 0;
+
+    for (int i = 0; i < idgroupe; i++) {
+        if (grouptab[i].id == id_g) {
+            struct Groupe *g = &grouptab[i];
+            trouve = 1;
+
+            // chercher dans idattente
+            int pos = -1;
+            for (int j = 0; j < g->nb_idattente; j++) {
+                if (g->idattente[j] == id_user) {
+                    pos = j;
+                    break;
+                }
+            }
+
+            if (an == 1) { // accepter
+                if (pos != -1 && g->nb_iduser < 100) {
+                    g->iduser[g->nb_iduser] = id_user;
+                    g->nb_iduser++;
+                    for (int k = pos; k < g->nb_idattente - 1; k++) {  // supprimer de idattente
+                        g->idattente[k] = g->idattente[k + 1];
+                    }
+                    g->nb_idattente--;
+                }
+            }
+            else if (an == 0) { // refuser
+                if (pos != -1) {
+                    for (int k = pos; k < g->nb_idattente - 1; k++) {
+                        g->idattente[k] = g->idattente[k + 1];
+                    }
+                    g->nb_idattente--;
+                }
+            }
+            else if (an == 2) { // quit
+                int pos2 = -1;
+                for (int j = 0; j < g->nb_iduser; j++) {
+                    if (g->iduser[j] == id_user) {
+                        pos2 = j;
+                        break;
+                    }
+                }
+
+                if (pos2 != -1) {
+                    for (int k = pos2; k < g->nb_iduser - 1; k++) {
+                        g->iduser[k] = g->iduser[k + 1];
+                    }
+                    g->nb_iduser--;
+                }
+            }
+
+            break;
         }
-
-        ligne2 = ntohs(ligne2);
-
-        uint16_t id_g = (ligne2 >> 5) & 0x07FF;
-        uint16_t an = (ligne2 >> 3) & 0x03;
-
-        printf("utilisateur %d répond au groupe %d avec %d\n", id_user, id_g, an);
-
-        uint16_t rep = htons(REP_INVITER_UTILISATEUR << 11);
-        send(sock_client, &rep, sizeof(rep), 0);
     }
+
+    pthread_mutex_unlock(&verrou);
+
+    uint16_t rep = htons((REP_REPONDRE_INVITATION << 11) | (trouve & 0x07FF));
+    send(sock_client, &rep, 2, 0);
+}
     
      else {
         uint16_t msg_err=htons(REP_ERREUR<<11);
