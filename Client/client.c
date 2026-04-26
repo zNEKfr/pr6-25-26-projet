@@ -43,17 +43,16 @@ void *ecouter_notif(void *arg) {
 }
 
 void dmd_list_msg(int fd, uint16_t id_u , uint16_t id_g){
-    uint16_t entete = htons((REQ_LISTE_BILLET << 11) | (id_g & 0x07FF)); // 5 bits de code et 11 pr les bits de id_groupe
-    uint16_t id_utilisateur = htons(id_u);
-    uint16_t num_billet = htons(0); // 0 pour avoir tout l'historique
-    uint16_t num_reponse = htons(0);
+    uint16_t entete = htons((REQ_LISTE_BILLET << 11) | (id_u & 0x07FF)); // 5 bits de code et 11 pr les bits de id_utilisateur
+    uint16_t id_utilisateur = htons((id_g&0x07FF)<<5);
+    uint16_t num_bil_num_reponse = htons(0); // 0 pour avoir tout l'historique
+ 
 
-    uint8_t req[8]; 
+    uint8_t req[6]; 
     memcpy(req, &entete, 2);
     memcpy(req + 2, &id_utilisateur, 2);
-    memcpy(req + 4, &num_billet, 2);
-    memcpy(req + 6, &num_reponse, 2);
-    send(fd, req, 8, 0);
+    memcpy(req + 4, &num_bil_num_reponse, 2);
+    send(fd, req, 6, 0);
 
     uint16_t rep_entete; // recoit code 17 
     uint16_t nb_msg_bin;// recoit le nb de msg en format binaire
@@ -64,12 +63,23 @@ void dmd_list_msg(int fd, uint16_t id_u , uint16_t id_g){
     int nb = ntohs(nb_msg_bin); // pr l'avoir en format lisible
     printf("\n[historique] %d  nombre msg reçus :\n", nb);
 
-    for(int i = 0; i < nb; i++) {
-        struct msgStock msg; 
-        int r = recv(fd, &msg, sizeof(struct msgStock), 0); 
-        if (r > 0) {
-            printf("  - [#%d] utilisateur %d : %s\n", i+1, ntohs(msg.idAuteur), msg.texte);
-        }
+    for (int i = 0; i < nb; i++) {
+        uint16_t id_ecrivian_mess;
+        uint16_t numb_numr_mess;
+        uint16_t len_mess;
+        if (recv(fd,&id_ecrivian_mess,2,0) <= 0) break;
+        uint16_t id_auteur = ntohs(id_ecrivian_mess) >> 5;
+        if (recv(fd, &numb_numr_mess,2,0) <= 0) break;
+        uint16_t numb = ntohs(numb_numr_mess) >> 5;
+        uint16_t numr = ntohs(numb_numr_mess) & 0x1F;
+         if (recv(fd,&len_mess,2,0)<= 0) break;
+        uint16_t len = ntohs(len_mess);
+        char data[512];
+        memset(data, 0, sizeof(data));
+        if (len > 511) len = 511; //securisation 
+        if (recv(fd, data, len, 0) <= 0) break;
+
+        printf("  [#%d r%d] user %d : %s\n", numb, numr, id_auteur, data);
     }
     printf("[fin historique]\n\n");
 }
