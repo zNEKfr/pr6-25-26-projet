@@ -240,6 +240,25 @@ void *gestionClient(void *arg) {
         send(sock_client, &entete, sizeof(entete), 0);
         
     }
+        else if (code == REQ_REPONDRE_INVITATION) {
+        uint16_t id_user = entete & 0x07FF;
+        uint16_t ligne2;
+
+        if (recv(sock_client, &ligne2, 2, 0) < 2) {
+            close(sock_client);
+            return NULL;
+        }
+
+        ligne2 = ntohs(ligne2);
+
+        uint16_t id_g = (ligne2 >> 5) & 0x07FF;
+        uint16_t an = (ligne2 >> 3) & 0x03;
+
+        printf("utilisateur %d répond au groupe %d avec %d\n", id_user, id_g, an);
+
+        uint16_t rep = htons(REP_INVITER_UTILISATEUR << 11);
+        send(sock_client, &rep, sizeof(rep), 0);
+    }
     
      else {
         uint16_t msg_err=htons(REP_ERREUR<<11);
