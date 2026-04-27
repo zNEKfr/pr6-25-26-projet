@@ -142,6 +142,7 @@ int main() {
     uint16_t entete_recue = ntohs(res_gp.TETE);
     uint16_t code_grp=entete_recue>>11;
     uint16_t id_groupe_cree=entete_recue & 0x07FF;
+    uint16_t id_groupe_actif = id_groupe_cree;
     printf("mon id = %d, groupe  = %d\n", mon_id, id_groupe_cree);
     if (code_grp != REP_CREER_GROUPE) {
         printf("erreur ,le serveur a refusé creation grp ( nom invalide ou req mal formé) \n");
@@ -175,7 +176,7 @@ int main() {
             //struct auth badge;
             //prep_authentification(&badge, mon_id); 
             //send(s_poste, &badge, sizeof(struct auth), 0);
-            dmd_list_msg(s_hist, mon_id, id_groupe_cree);
+            dmd_list_msg(s_hist, mon_id, id_groupe_actif);
             close(s_hist);
         }
         else if (strncmp(tampon, "/post ", 6) == 0) { 
@@ -185,12 +186,35 @@ int main() {
             //struct auth badge;
             //prep_authentification(&badge, mon_id); 
             //send(s_poste, &badge, sizeof(struct auth), 0);
-            
+                        
             uint8_t buffer_billet[1000];
             int taille_totale;
-            prep_billet(id_groupe_cree, msg_a_envoyer, mon_id, buffer_billet, &taille_totale);
+
+        prep_billet(id_groupe_actif, msg_a_envoyer, mon_id, buffer_billet, &taille_totale);
             send(s_post, buffer_billet, taille_totale, 0);
-            close(s_post);
+
+            uint16_t rep_entete;
+            uint16_t rep_numb;
+
+            if (recv(s_post, &rep_entete, 2, 0) > 0 &&
+                recv(s_post, &rep_numb, 2, 0) > 0) {
+
+                uint16_t entete = ntohs(rep_entete);
+                uint16_t code = entete >> 11;
+                uint16_t idg = entete & 0x07FF;
+
+                uint16_t numb = ntohs(rep_numb) >> 5;
+
+                if (code == REP_POSTER_BILLET) {
+                    printf("message envoyé dans groupe %d, numéro %d\n", idg, numb);
+                } else {
+                    printf("réponse inattendue : code %d\n", code);
+                }
+                } else {
+                    printf("pas de réponse du serveur\n");
+                }
+
+    close(s_post);
         }
         else if (strcmp(tampon, "/invit") == 0) { // dmd invit
             int s_inv = socket(AF_INET6, SOCK_STREAM, 0);

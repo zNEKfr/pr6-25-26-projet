@@ -47,8 +47,18 @@ void *gestionClient(void *arg) {
     uint16_t code = entete >> 11;
 
     if (code == REQ_INSCRIPTION) {
-        struct inscription req;
-        recv(sock_client, &req, sizeof(struct inscription), 0);
+        char nom[10];
+        char cle[113];
+
+        if (recv(sock_client, nom, 10, 0) <= 0) {
+            close(sock_client);
+            return NULL;
+        }
+
+        if (recv(sock_client, cle, 113, 0) <= 0) {
+            close(sock_client);
+            return NULL;
+        }
         
         struct reponse_inscription res;
         
@@ -61,39 +71,61 @@ void *gestionClient(void *arg) {
         send(sock_client, &res, sizeof(struct reponse_inscription), 0);
 
     } else if (code == REQ_CREER_GROUPE) {
-    struct creer_groupe req_gp;
     struct reponse_creer_groupe res_gp;
     char ip_tmp[40];
 
-    if (recv(sock_client, &req_gp, sizeof(struct creer_groupe), 0) <= 0) return NULL;
+    uint16_t len_be;
+    if (recv(sock_client, &len_be, 2, 0) <= 0) {
+        close(sock_client);
+        return NULL;
+    }
+
+    uint16_t len_nom = ntohs(len_be);
+
+    if (len_nom >= 100) {
+        len_nom = 99;
+    }
+
+    char nom_groupe[100];
+    memset(nom_groupe, 0, sizeof(nom_groupe));
+
+    if (recv(sock_client, nom_groupe, len_nom, 0) <= 0) {
+        close(sock_client);
+        return NULL;
+    }
+
+    nom_groupe[len_nom] = '\0';
 
     pthread_mutex_lock(&verrou);
+
     if (idgroupe < 100) {
         struct Groupe *groupe = &grouptab[idgroupe];
-        res_gp.TETE = htons((REP_CREER_GROUPE<<11)|(idgroupe&0x07FF));
+
+        res_gp.TETE = htons((REP_CREER_GROUPE << 11) | (idgroupe & 0x07FF));
         res_gp.PORTMDIFF = htons(555);
+
         sprintf(ip_tmp, "ff02::%x", idgroupe);
-        inet_pton(AF_INET6,ip_tmp, res_gp.IPMDADRR);
+        inet_pton(AF_INET6, ip_tmp, res_gp.IPMDADRR);
 
         groupe->id = idgroupe;
-        memcpy(groupe->addrmulti,res_gp.IPMDADRR,16);
+        memcpy(groupe->addrmulti, res_gp.IPMDADRR, 16);
 
-        groupe->nbmessage=0;
-        groupe->nb_iduser= 1;
-        groupe->nb_idattente=0;
+        groupe->nbmessage = 0;
+        groupe->nb_iduser = 1;
+        groupe->nb_idattente = 0;
 
-        uint16_t id_admin=ntohs(req_gp.entete)&0x7FF;
-        groupe->idadmin=id_admin;
-        groupe->iduser[0] =id_admin;
+        uint16_t id_admin = entete & 0x07FF;
+        groupe->idadmin = id_admin;
+        groupe->iduser[0] = id_admin;
 
-        int len_nom = req_gp.LEN;
-        memcpy(groupe->name, req_gp.NOMG, len_nom);
+        memcpy(groupe->name, nom_groupe, len_nom);
         groupe->name[len_nom] = '\0';
 
         send(sock_client, &res_gp, sizeof(res_gp), 0);
         idgroupe++;
     }
-    pthread_mutex_unlock(&verrou);
+        pthread_mutex_unlock(&verrou);
+        
     }else if (code == REQ_POSTER_BILLET) {
         uint16_t id_u = entete & 0x07FF;
         uint16_t ligne_idg;
