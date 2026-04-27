@@ -170,13 +170,15 @@ int main() {
         if (strcmp(tampon, "/quit") == 0) {
             break;
         } 
-        else if (strcmp(tampon, "/hist") == 0) {
-            int s_hist = socket(AF_INET6, SOCK_STREAM, 0);
-            if (connect(s_hist, (struct sockaddr *)&adr_serv, sizeof(adr_serv)) != 0) return 1;
-            //struct auth badge;
-            //prep_authentification(&badge, mon_id); 
-            //send(s_poste, &badge, sizeof(struct auth), 0);
-            dmd_list_msg(s_hist, mon_id, id_groupe_actif);
+        else if (strncmp(tampon, "/hist ",6) == 0) {
+            uint16_t id_grp_dmd;
+            if(sscanf(tampon+6,"%hu",&id_grp_dmd)!=1){
+                printf("/hist <id_groupe>\n");
+                continue;
+            }
+            int s_hist=socket(AF_INET6,SOCK_STREAM,0);
+            if(connect(s_hist,(struct sockaddr *)&adr_serv,sizeof(adr_serv))!=0) return 1;
+            dmd_list_msg(s_hist,mon_id,id_grp_dmd);
             close(s_hist);
         }
         else if (strncmp(tampon, "/post ", 6) == 0) { 
