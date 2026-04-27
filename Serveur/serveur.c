@@ -125,48 +125,56 @@ void *gestionClient(void *arg) {
         idgroupe++;
     }
         pthread_mutex_unlock(&verrou);
-        
-    }else if (code == REQ_POSTER_BILLET) {
+
+    } else if (code == REQ_POSTER_BILLET) {
         uint16_t id_u = entete & 0x07FF;
         uint16_t ligne_idg;
         uint16_t len_be;
 
-        recv(sock_client, &ligne_idg, sizeof(uint16_t), 0);
-        recv(sock_client, &len_be, sizeof(uint16_t), 0);
+        if (recv(sock_client, &ligne_idg, sizeof(uint16_t), 0) <= 0) return NULL;
+        if (recv(sock_client, &len_be, sizeof(uint16_t), 0) <= 0) return NULL;
 
         ligne_idg = ntohs(ligne_idg);
         uint16_t id_g = ligne_idg >> 5;
-
         uint16_t len = ntohs(len_be);
 
         char msg[512];
         memset(msg, 0, sizeof(msg));
-        recv(sock_client, msg, (len < 511) ? len : 511, 0);
+        
+        int total_recu = 0;
+        int a_recevoir = (len < 511) ? len : 511; 
+
+        while (total_recu < a_recevoir) {
+            int r = recv(sock_client, msg + total_recu, a_recevoir - total_recu, 0);
+            if (r <= 0) {
+                break; 
+            }
+            total_recu += r;
+        }
 
         pthread_mutex_lock(&verrou);
 
-        if(enregistrer_message_groupe(grouptab, id_g, id_u, msg, len)==0){
+        if(enregistrer_message_groupe(grouptab, id_g, id_u, msg, (uint16_t)total_recu) == 0){
             envoyer_notif_billet(id_g);
 
             uint16_t num_billet = grouptab[id_g].nbmessage - 1;
 
             uint16_t rep_entete = htons((REP_POSTER_BILLET << 11) | (id_g & 0x07FF));
-            uint16_t rep_numb = htons(num_billet << 5);
-
+            uint16_t rep_numb = htons(num_billet); 
             uint8_t buf_rep[4];
-
             memcpy(buf_rep, &rep_entete, 2);
             memcpy(buf_rep + 2, &rep_numb, 2);
 
             send(sock_client, buf_rep, 4, 0);
         }
 
-        pthread_mutex_unlock(&verrou);
-    } else if (code == REQ_LISTE_BILLET) {
+        pthread_mutex_unlock(&verrou); 
+        
+       } else if (code == REQ_LISTE_BILLET) {
         uint16_t id_u, id_g, numb, numr;
         struct MessageStocke *resultats[1000]; 
         uint8_t reste_requete[4];
-        uint8_t buffer_rep[10000]; //normalement suffisant si le nb de caractère n'atteint pas tout le temps son maximum
+        uint8_t buffer_rep[65535]; // taille max d'un paquet, à voir si on veut limiter à une taille plus petite pour éviter les problèmes de fragmentation
         int total_envoye = 0;
 
         if (recv(sock_client, reste_requete, 4, 0) < 4) {
@@ -186,7 +194,8 @@ void *gestionClient(void *arg) {
             total_envoye += r;
         }
         
-    } else if (code == REQ_LISTE_INVITATIONS) {
+    } 
+    else if (code == REQ_LISTE_INVITATIONS) {
     uint16_t id_user = entete & 0x07FF;
 
     uint8_t buffer_rep[4096];
@@ -228,7 +237,8 @@ void *gestionClient(void *arg) {
     memcpy(buffer_rep, &entete_rep, 2);
 
     send(sock_client, buffer_rep, pos, 0);
-}else if (code == REQ_INVITER_UTILISATEUR) {
+    }
+    else if (code == REQ_INVITER_UTILISATEUR) {
     uint16_t id_admin = entete & 0x7FF; 
     uint16_t ligne2, id_g, nbid;
     int verif = 0;
@@ -350,7 +360,39 @@ void *gestionClient(void *arg) {
 
     uint16_t rep = htons((REP_REPONDRE_INVITATION << 11) | (trouve & 0x07FF));
     send(sock_client, &rep, 2, 0);
-}
+} else if (code == REQ_LISTE_MEMBRES) {
+        uint16_t id_u = entete & 0x07FF;
+        uint16_t ligne_idg;
+        
+        if (recv(sock_client, &ligne_idg, 2, 0) <= 0) return NULL;
+        ligne_idg = ntohs(ligne_idg);
+        uint16_t id_g = ligne_idg >> 5;
+
+        pthread_mutex_lock(&verrou);
+        
+        if (id_g >= idgroupe) {
+            uint16_t err = htons(REP_ERREUR << 11);
+            send(sock_client, &err, 2, 0);
+        } else {
+            struct Groupe *g = &grouptab[id_g];
+            
+            uint16_t entete_rep = htons((REP_LISTE_MEMBRES << 11) | (g->nb_iduser & 0x07FF));
+            
+            int taille_rep = 2 + (g->nb_iduser * 2);
+            uint8_t *buf_mem = malloc(taille_rep);
+            
+            memcpy(buf_mem, &entete_rep, 2);
+            for(int i=0; i < g->nb_iduser; i++) {
+                uint16_t id_mem_be = htons(g->iduser[i] << 5);
+                memcpy(buf_mem + 2 + (i*2), &id_mem_be, 2);
+            }
+            
+            send(sock_client, buf_mem, taille_rep, 0);
+            free(buf_mem);
+        }
+        
+        pthread_mutex_unlock(&verrou);
+    }
     
      else {
         uint16_t msg_err=htons(REP_ERREUR<<11);
@@ -362,6 +404,7 @@ void *gestionClient(void *arg) {
     close(sock_client);
     return NULL;
 }
+
 
 int main() {
 
