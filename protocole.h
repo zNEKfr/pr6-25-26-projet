@@ -25,6 +25,7 @@
 #define REP_REPONDRE_INVITATION 9
 #define REQ_LISTE_MEMBRES 10
 #define REP_LISTE_MEMBRES 11
+#define REP_NOTIF_ACCEPT_INVIT 19
 
 
 //certain protocoles pas respecter

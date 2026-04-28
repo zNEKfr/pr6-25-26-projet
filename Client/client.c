@@ -36,6 +36,12 @@ void *ecouter_notif(void *arg) {
             
             if (code == REP_NOTIF_BILLET) {
                 printf("\n nv billet a été posté dans le groupe %d !\n", id_g);
+            }else if (code == REP_NOTIF_ACCEPT_INVIT) {
+                uint16_t user_bin;
+                if (recv(sock_udp, &user_bin, sizeof(user_bin), 0) > 0) {
+                    uint16_t id_user = ntohs(user_bin) >> 5;
+                    printf("\n %d a rejoint le groupe %d !\n", id_user, id_g);
+                }
             }
         }
     }

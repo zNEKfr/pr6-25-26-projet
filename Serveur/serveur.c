@@ -33,6 +33,27 @@ void envoyer_notif_billet(uint16_t id_groupe) {
     sendto(s_udp, &paquet, sizeof(paquet), 0, (struct sockaddr *)&dest, sizeof(dest));
     close(s_udp);
 }
+void envoyer_notif_accept(uint16_t id_groupe, uint16_t id_user) {
+    int s_udp = socket(AF_INET6, SOCK_DGRAM, 0);
+
+    char ipmadr[40];
+    sprintf(ipmadr, "ff02::%x", id_groupe);
+
+    struct sockaddr_in6 dest;
+    memset(&dest, 0, sizeof(dest));
+    dest.sin6_family = AF_INET6;
+    dest.sin6_port = htons(555);
+    inet_pton(AF_INET6, ipmadr, &dest.sin6_addr);
+
+    uint16_t paquet[2];
+    paquet[0] = htons((REP_NOTIF_ACCEPT_INVIT << 11) | (id_groupe & 0x07FF));
+    paquet[1] = htons((id_user & 0x07FF) << 5);
+
+    sendto(s_udp, paquet, sizeof(paquet), 0,
+           (struct sockaddr *)&dest, sizeof(dest));
+
+    close(s_udp);
+}
 
 void *gestionClient(void *arg) {
     int sock_client = *(int *)arg;
@@ -321,7 +342,9 @@ void *gestionClient(void *arg) {
                 if (pos != -1 && g->nb_iduser < 100) {
                     g->iduser[g->nb_iduser] = id_user;
                     g->nb_iduser++;
-                    for (int k = pos; k < g->nb_idattente - 1; k++) {  // supprimer de idattente
+                    envoyer_notif_accept_invitation(id_g, id_user);
+
+                    for (int k = pos; k < g->nb_idattente - 1; k++) {
                         g->idattente[k] = g->idattente[k + 1];
                     }
                     g->nb_idattente--;
