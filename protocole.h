@@ -26,7 +26,8 @@
 #define REQ_LISTE_MEMBRES 10
 #define REP_LISTE_MEMBRES 11
 #define REP_NOTIF_ACCEPT_INVIT 19
-
+#define REP_NOTIF_QUIT 20
+#define REP_NOTIF_FERMETURE 21
 
 //certain protocoles pas respecter
 

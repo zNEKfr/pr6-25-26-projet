@@ -9,44 +9,51 @@
 #include "historique.h"
 
 void *ecouter_notif(void *arg) {
-    struct notif_config config = *(struct notif_config *) arg;
-    int sock_udp = socket(AF_INET6, SOCK_DGRAM, 0);
-    free(arg);
+        struct notif_config config = *(struct notif_config *) arg;
+        int sock_udp = socket(AF_INET6, SOCK_DGRAM, 0);
+        free(arg);
 
-    struct sockaddr_in6 adr_udp = {0}; 
-    adr_udp.sin6_family = AF_INET6;
-    adr_udp.sin6_port = htons(config.port);
-    adr_udp.sin6_addr = in6addr_any;
+        struct sockaddr_in6 adr_udp = {0}; 
+        adr_udp.sin6_family = AF_INET6;
+        adr_udp.sin6_port = htons(config.port);
+        adr_udp.sin6_addr = in6addr_any;
 
-    int actif = 1;
-    setsockopt(sock_udp, SOL_SOCKET, SO_REUSEADDR, &actif, sizeof(actif));
-    bind(sock_udp, (struct sockaddr *)&adr_udp, sizeof(adr_udp));
+        int actif = 1;
+        setsockopt(sock_udp, SOL_SOCKET, SO_REUSEADDR, &actif, sizeof(actif));
+        bind(sock_udp, (struct sockaddr *)&adr_udp, sizeof(adr_udp));
 
-    struct ipv6_mreq groupe_mcast = {0};
-    memcpy(&groupe_mcast.ipv6mr_multiaddr, config.addr, 16);    
-    groupe_mcast.ipv6mr_interface = 0; 
-    setsockopt(sock_udp, IPPROTO_IPV6, IPV6_JOIN_GROUP, &groupe_mcast, sizeof(groupe_mcast));
+        struct ipv6_mreq groupe_mcast = {0};
+        memcpy(&groupe_mcast.ipv6mr_multiaddr, config.addr, 16);    
+        groupe_mcast.ipv6mr_interface = 0; 
+        setsockopt(sock_udp, IPPROTO_IPV6, IPV6_JOIN_GROUP, &groupe_mcast, sizeof(groupe_mcast));
 
-    while (1) {
-    uint16_t paquet[2] = {0};
+        while (1) {
+            uint16_t paquet[2] = {0};
 
-    ssize_t r = recv(sock_udp, paquet, sizeof(paquet), 0);
+            ssize_t r = recv(sock_udp, paquet, sizeof(paquet), 0);
 
-    if (r >= 2) {
-        uint16_t message = ntohs(paquet[0]);
-        uint16_t code = message >> 11;
-        uint16_t id_g = message & 0x07FF;
+            if (r >= 2) {
+                uint16_t message = ntohs(paquet[0]);
+                uint16_t code = message >> 11;
+                uint16_t id_g = message & 0x07FF;
 
-        if (code == REP_NOTIF_BILLET) {
-            printf("\n nv billet a été posté dans le groupe %d !\n", id_g);
-        } 
-        else if (code == REP_NOTIF_ACCEPT_INVIT && r >= 4) {
-            uint16_t id_user = ntohs(paquet[1]) >> 5;
-            printf("\n %d a rejoint le groupe %d !\n", id_user, id_g);
+                if (code == REP_NOTIF_BILLET) {
+                    printf("\n nv billet a été posté dans le groupe %d !\n", id_g);
+                } 
+                else if (code == REP_NOTIF_ACCEPT_INVIT && r >= 4) {
+                    uint16_t id_user = ntohs(paquet[1]) >> 5;
+                    printf("\n %d a rejoint le groupe %d !\n", id_user, id_g);
+                }
+                else if (code == REP_NOTIF_QUIT && r >= 4) {
+                    uint16_t id_user = ntohs(paquet[1]) >> 5;
+                    printf("\n %d a quitté le groupe %d !\n", id_user, id_g);
+                }
+                else if (code == REP_NOTIF_FERMETURE) {
+                    printf("\n le groupe %d a été fermé par son admin !\n", id_g);
+            }
         }
+        return NULL;
     }
-}
-    return NULL;
 }
 
 void dmd_list_msg(int fd, uint16_t id_u , uint16_t id_g){
