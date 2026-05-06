@@ -342,8 +342,7 @@ void *gestionClient(void *arg) {
                 if (pos != -1 && g->nb_iduser < 100) {
                     g->iduser[g->nb_iduser] = id_user;
                     g->nb_iduser++;
-                    envoyer_notif_accept_invitation(id_g, id_user);
-
+                    envoyer_notif_accept(id_g, id_user);
                     for (int k = pos; k < g->nb_idattente - 1; k++) {
                         g->idattente[k] = g->idattente[k + 1];
                     }
@@ -379,10 +378,12 @@ void *gestionClient(void *arg) {
         }
     }
 
-    pthread_mutex_unlock(&verrou);
+         uint16_t id_g_rep = id_g;
 
-    uint16_t rep = htons((REP_REPONDRE_INVITATION << 11) | (trouve & 0x07FF));
-    send(sock_client, &rep, 2, 0);
+        pthread_mutex_unlock(&verrou);
+
+        uint16_t rep = htons((REP_REPONDRE_INVITATION << 11) | (id_g_rep & 0x07FF));
+        send(sock_client, &rep, 2, 0);
 } else if (code == REQ_LISTE_MEMBRES) {
         uint16_t id_u = entete & 0x07FF;
         uint16_t ligne_idg;

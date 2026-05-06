@@ -27,24 +27,25 @@ void *ecouter_notif(void *arg) {
     groupe_mcast.ipv6mr_interface = 0; 
     setsockopt(sock_udp, IPPROTO_IPV6, IPV6_JOIN_GROUP, &groupe_mcast, sizeof(groupe_mcast));
 
-    while(1) {
-        uint16_t alerte_bin; 
-        if (recv(sock_udp, &alerte_bin, sizeof(alerte_bin), 0) > 0) {
-            uint16_t message = ntohs(alerte_bin); 
-            uint16_t code = message >> 11;
-            uint16_t id_g = message & 0x07FF;  
-            
-            if (code == REP_NOTIF_BILLET) {
-                printf("\n nv billet a été posté dans le groupe %d !\n", id_g);
-            }else if (code == REP_NOTIF_ACCEPT_INVIT) {
-                uint16_t user_bin;
-                if (recv(sock_udp, &user_bin, sizeof(user_bin), 0) > 0) {
-                    uint16_t id_user = ntohs(user_bin) >> 5;
-                    printf("\n %d a rejoint le groupe %d !\n", id_user, id_g);
-                }
-            }
+    while (1) {
+    uint16_t paquet[2] = {0};
+
+    ssize_t r = recv(sock_udp, paquet, sizeof(paquet), 0);
+
+    if (r >= 2) {
+        uint16_t message = ntohs(paquet[0]);
+        uint16_t code = message >> 11;
+        uint16_t id_g = message & 0x07FF;
+
+        if (code == REP_NOTIF_BILLET) {
+            printf("\n nv billet a été posté dans le groupe %d !\n", id_g);
+        } 
+        else if (code == REP_NOTIF_ACCEPT_INVIT && r >= 4) {
+            uint16_t id_user = ntohs(paquet[1]) >> 5;
+            printf("\n %d a rejoint le groupe %d !\n", id_user, id_g);
         }
     }
+}
     return NULL;
 }
 
@@ -377,6 +378,43 @@ int main() {
 
         prep_demande_membres(mon_id, id_g, buf, &taille);
         send(s_mem, buf, taille, 0);
+
+        uint16_t entete_rep;
+        if (recv(s_mem, &entete_rep, 2, 0) <= 0) {
+            perror("recv membres");
+            close(s_mem);
+            continue;
+        }
+
+        entete_rep = ntohs(entete_rep);
+        uint16_t code_rep = entete_rep >> 11;
+        uint16_t nb = entete_rep & 0x07FF;
+
+        if (code_rep == REP_ERREUR) {
+            printf("erreur liste membres refusée\n");
+            close(s_mem);
+            continue;
+        }
+
+        if (code_rep != REP_LISTE_MEMBRES) {
+            printf("réponse inattendue membres : code %d\n", code_rep);
+            close(s_mem);
+            continue;
+        }
+
+        printf("membres du groupe %d :\n", id_g);
+
+        for (int i = 0; i < nb; i++) {
+            uint16_t id_mem_bin;
+
+            if (recv(s_mem, &id_mem_bin, 2, 0) <= 0) {
+                perror("recv membre");
+                break;
+            }
+
+            uint16_t id_mem = ntohs(id_mem_bin) >> 5;
+            printf("- user %d\n", id_mem);
+        }
 
         close(s_mem);
     }
