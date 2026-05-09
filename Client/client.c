@@ -56,6 +56,33 @@ void *ecouter_notif(void *arg) {
     }
 }
 
+void *notif_recep(void *arg){
+    int sock=socket(PF_INET6,SOCK_DGRAM,0);
+    if(sock<0) return NULL;
+    struct sockaddr_in6 adr;
+    memset(&adr,0,sizeof(adr));
+    adr.sin6_family=AF_INET6;
+    adr.sin6_port=htons();
+    adr.sin6_addr=in6addr_any;
+    if(bind(sock,(struct sockaddr *)&adr,sizeof(adr))){
+        close(sock);
+        return NULL;
+    }
+
+    while(1){
+        uint16_t notif;
+        int r=recvfrom(sock,&notif,sizeof(notif),0,NULL,NULL);
+        if(r<0) return NULL;
+        uint16_t msg=ntohs(notif);
+        uint16_t code=msg>>11;
+        uint16_t idg=msg&0x07FF;
+        if(code==REP_NOTIF_INVIT){
+            printf("\n (notification) invitation à rejoindre le groupe %d",idg);
+        }    
+    }
+    return NULL;
+}
+
 void dmd_list_msg(int fd, uint16_t id_u , uint16_t id_g){
     uint16_t entete = htons((REQ_LISTE_BILLET << 11) | (id_u & 0x07FF)); // 5 bits de code et 11 pr les bits de id_utilisateur
     uint16_t id_utilisateur = htons((id_g&0x07FF)<<5);

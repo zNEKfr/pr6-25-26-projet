@@ -28,6 +28,7 @@
 #define REP_NOTIF_ACCEPT_INVIT 19
 #define REP_NOTIF_QUIT 20
 #define REP_NOTIF_FERMETURE 21
+#define REP_NOTIF_INVIT 22
 
 //certain protocoles pas respecter
 

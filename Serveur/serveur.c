@@ -98,6 +98,18 @@ void envoie_notif_fermeture(uint16_t id_groupe) {
     close(s_udp);
 }
 
+void envoie_notif_invit(uint16_t idu,uint16_t idg){
+    int sock=socket(PF_INET6,SOCK_DGRAM,0);
+    struct sockaddr_in6 adr;
+    memset(&adr,0,sizeof(adr));
+    adr.sin6_family=AF_INET6;
+    adr.sin6_port=htons(8888);
+    inet_pton(AF_INET6,"::1",&adr.sin6_addr);
+    uint16_t notif=htons((22<<11)|(idg &0x07FF));
+    sendto(sock,&notif,sizeof(notif),0,(struct sockaddr *)&adr,sizeof(adr));
+    close(sock);
+}
+
 
 void *gestionClient(void *arg) {
     int sock_client = *(int *)arg;
@@ -339,7 +351,7 @@ void *gestionClient(void *arg) {
                     g->idattente[g->nb_idattente] = id_invite;
 
                     printf("invitation: ajout user %d au groupe %d\n", id_invite, id_g);
-
+                    envoie_notif_invit(id_invite,id_g);
                     g->nb_idattente++;
                 }
             }
