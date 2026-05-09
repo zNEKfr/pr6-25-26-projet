@@ -19,7 +19,7 @@ int idFourni = 1000;
 pthread_mutex_t verrou = PTHREAD_MUTEX_INITIALIZER;
 
 void envoyer_notif_billet(uint16_t id_groupe) {
-    int s_udp = socket(AF_INET6, SOCK_DGRAM, 0);
+    int s_udp = socket(PF_INET6, SOCK_DGRAM, 0);
     char ipmadr[40];
     sprintf(ipmadr, "ff02::%x", id_groupe);
     
@@ -114,6 +114,21 @@ void envoie_notif_invit(uint16_t idu,uint16_t idg){
     close(sock);
 }
 
+void notif_recup(uint16_t idu,uint16_t idg){
+    int sock=socket(PF_INET6,SOCK_DGRAM,0);
+    if(sock<0){
+        perror("erreur socket");
+        return;
+    }
+    struct sockaddr_in6 adr;
+    memset(&adr,0,sizeof(adr));
+    adr.sin6_family=AF_INET6;
+    adr.sin6_port=htons(8888);
+    inet_pton(AF_INET6,"::1",&adr.sin6_addr);
+    uint16_t notif=htons((REP_NOTIF_RECUP<<11)|(idg &0x07FF));
+    sendto(sock,&notif,sizeof(notif),0,(struct sockaddr *)&adr,sizeof(adr));
+    close(sock);
+}
 
 void *gestionClient(void *arg) {
     int sock_client = *(int *)arg;
@@ -266,6 +281,12 @@ void *gestionClient(void *arg) {
         extraire_demande_liste(entete, reste_requete, &id_u, &id_g, &numb, &numr); 
         pthread_mutex_lock(&verrou);
         int nb_reels_de_caractère = recuperer_Message_groupe(grouptab, id_g, numb, numr, 1000, resultats); // faudra voir si on autorise + ou - 1000 messages en fonction de la taille max de chaque message, 1000 le nombre maximal de message dans un groupe semble être raisonnalble à voir
+        for(int i=0;i<nb_reels_de_caractère;i++){
+            uint16_t auteur=resultats[i]->idAuteur;
+            if(auteur!=id_u){
+                notif_recup(auteur,id_g);
+            }
+        }
         int taille_paquet = 0; 
         prep_envoie_listebillet(id_g, (uint16_t)nb_reels_de_caractère, resultats, buffer_rep, &taille_paquet);
         pthread_mutex_unlock(&verrou);

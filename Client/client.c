@@ -13,7 +13,8 @@ void *ecouter_notif(void *arg) {
         int sock_udp = socket(AF_INET6, SOCK_DGRAM, 0);
         free(arg);
 
-        struct sockaddr_in6 adr_udp = {0}; 
+        struct sockaddr_in6 adr_udp;
+        memset(&adr_udp,0,sizeof(adr_udp));
         adr_udp.sin6_family = AF_INET6;
         adr_udp.sin6_port = htons(config.port);
         adr_udp.sin6_addr = in6addr_any;
@@ -22,7 +23,8 @@ void *ecouter_notif(void *arg) {
         setsockopt(sock_udp, SOL_SOCKET, SO_REUSEADDR, &actif, sizeof(actif));
         bind(sock_udp, (struct sockaddr *)&adr_udp, sizeof(adr_udp));
 
-        struct ipv6_mreq groupe_mcast = {0};
+        struct ipv6_mreq groupe_mcast;
+        memset(&groupe_mcast,0,sizeof(groupe_mcast));
         memcpy(&groupe_mcast.ipv6mr_multiaddr, config.addr, 16);    
         groupe_mcast.ipv6mr_interface = 0; 
         setsockopt(sock_udp, IPPROTO_IPV6, IPV6_JOIN_GROUP, &groupe_mcast, sizeof(groupe_mcast));
@@ -30,7 +32,7 @@ void *ecouter_notif(void *arg) {
         while (1) {
             uint16_t paquet[2] = {0};
 
-            ssize_t r = recv(sock_udp, paquet, sizeof(paquet), 0);
+            int r = recvfrom(sock_udp, paquet, sizeof(paquet), 0,NULL,NULL);
 
             if (r >= 2) {
                 uint16_t message = ntohs(paquet[0]);
@@ -80,7 +82,9 @@ void *notif_recep(void *arg){
         uint16_t idg=msg&0x07FF;
         if(code==REP_NOTIF_INVIT){
             printf("\n (notification) invitation à rejoindre le groupe %d\n",idg);
-        }    
+        }else if(code==REP_NOTIF_RECUP){
+            printf("\n(notification) utilisateur a récupéré votre billet dans le groupe %d\n",idg);
+        }
     }
     return NULL;
 }
