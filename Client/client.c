@@ -57,12 +57,14 @@ void *ecouter_notif(void *arg) {
 }
 
 void *notif_recep(void *arg){
+    uint16_t port=*(uint16_t *)arg;
+    free(arg);
     int sock=socket(PF_INET6,SOCK_DGRAM,0);
     if(sock<0) return NULL;
     struct sockaddr_in6 adr;
     memset(&adr,0,sizeof(adr));
     adr.sin6_family=AF_INET6;
-    adr.sin6_port=htons();
+    adr.sin6_port=htons(port);
     adr.sin6_addr=in6addr_any;
     if(bind(sock,(struct sockaddr *)&adr,sizeof(adr))){
         close(sock);
@@ -77,7 +79,7 @@ void *notif_recep(void *arg){
         uint16_t code=msg>>11;
         uint16_t idg=msg&0x07FF;
         if(code==REP_NOTIF_INVIT){
-            printf("\n (notification) invitation à rejoindre le groupe %d",idg);
+            printf("\n (notification) invitation à rejoindre le groupe %d\n",idg);
         }    
     }
     return NULL;
