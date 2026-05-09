@@ -100,6 +100,10 @@ void envoie_notif_fermeture(uint16_t id_groupe) {
 
 void envoie_notif_invit(uint16_t idu,uint16_t idg){
     int sock=socket(PF_INET6,SOCK_DGRAM,0);
+    if(sock<0){
+        perror("erreur socket udp");
+        return;
+    }
     struct sockaddr_in6 adr;
     memset(&adr,0,sizeof(adr));
     adr.sin6_family=AF_INET6;

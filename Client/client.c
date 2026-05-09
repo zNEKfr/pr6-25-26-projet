@@ -166,6 +166,14 @@ int main() {
     
     close(inscr);
 
+    uint16_t *prt=malloc(sizeof(uint16_t));
+    *prt=ntohs(res.PORTUDP);
+    pthread_t th_notif;
+    if(pthread_create(&th_notif,NULL,notif_recep,prt)!=0){
+        perror("erreur thread notification");
+        free(prt);
+    }
+
     int s_grp = socket(AF_INET6, SOCK_STREAM, 0);
     connect(s_grp, (struct sockaddr *)&adr_serv, sizeof(adr_serv));
 
