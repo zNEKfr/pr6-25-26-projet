@@ -9,7 +9,19 @@
 #include "historique.h"
 #include "Groupe.h"
 
+struct Utilisateur{
+    uint16_t idu;
+    char nom[10];
+    uint16_t udp;
+    struct sockaddr_in6 ip;
+};
 
+struct infoCli{
+    int sock;
+    struct sockaddr_in6 adr;
+};
+
+struct Utilisateur usertab[100];
 struct Groupe grouptab[100];
 uint16_t cmpte_billets = 0;
 int idgroupe = 0;
@@ -104,11 +116,9 @@ void envoie_notif_invit(uint16_t idu,uint16_t idg){
         perror("erreur socket udp");
         return;
     }
-    struct sockaddr_in6 adr;
-    memset(&adr,0,sizeof(adr));
-    adr.sin6_family=AF_INET6;
-    adr.sin6_port=htons(8888);
-    inet_pton(AF_INET6,"::1",&adr.sin6_addr);
+    int idx=idu-1000;
+    struct sockaddr_in6 adr=usertab[idx].ip;
+    adr.sin6_port=htons(usertab[idx].udp);
     uint16_t notif=htons((22<<11)|(idg &0x07FF));
     sendto(sock,&notif,sizeof(notif),0,(struct sockaddr *)&adr,sizeof(adr));
     close(sock);
@@ -120,19 +130,19 @@ void notif_recup(uint16_t idu,uint16_t idg){
         perror("erreur socket");
         return;
     }
-    struct sockaddr_in6 adr;
-    memset(&adr,0,sizeof(adr));
-    adr.sin6_family=AF_INET6;
-    adr.sin6_port=htons(8888);
-    inet_pton(AF_INET6,"::1",&adr.sin6_addr);
+    int idx=idu-1000;
+    struct sockaddr_in6 adr=usertab[idx].ip;
+    adr.sin6_port=htons(usertab[idx].udp);
     uint16_t notif=htons((REP_NOTIF_RECUP<<11)|(idg &0x07FF));
     sendto(sock,&notif,sizeof(notif),0,(struct sockaddr *)&adr,sizeof(adr));
     close(sock);
 }
 
 void *gestionClient(void *arg) {
-    int sock_client = *(int *)arg;
-    free(arg); 
+    struct infoCli *inf=(struct infoCli *)arg;
+    int sock_client=inf->sock;
+    struct sockaddr_in6 adrCli=inf->adr;
+    free(inf);
 
     uint16_t entete;
     if (recv(sock_client, &entete, sizeof(uint16_t), 0) <= 0) {
@@ -160,9 +170,15 @@ void *gestionClient(void *arg) {
         
         pthread_mutex_lock(&verrou);
         uint16_t id =idFourni++;
+        int idx=id-1000;
+        uint16_t portCli=8000+idx;
+        usertab[idx].idu=id;
+        memcpy(usertab[idx].nom,nom,10);
+        usertab[idx].udp=portCli;
+        usertab[idx].ip=adrCli;
         pthread_mutex_unlock(&verrou);
         res.entete=htons((REP_INSCRIPTION<<11)|(id&0x07FF));
-        res.PORTUDP = htons(8888);
+        res.PORTUDP = htons(portCli);
         memset(res.CLE, 0, 113);
         send(sock_client, &res, sizeof(struct reponse_inscription), 0);
 
@@ -544,16 +560,13 @@ int main() {
 
         if (sock_client >= 0) {
             pthread_t thread_id;
-            int *nvsock = malloc(sizeof(int));
-            if(nvsock == NULL) {
-                close(sock_client);
-                continue;
-            }
-            *nvsock = sock_client;
+            struct infoCli *arg = malloc(sizeof(struct infoCli));
+            arg->sock = sock_client;
+            arg->adr = adr_client;
 
-            if (pthread_create(&thread_id, NULL, gestionClient, nvsock) != 0) {
+            if (pthread_create(&thread_id, NULL, gestionClient, arg) != 0) {
                 close(sock_client);
-                free(nvsock);
+                free(arg);
             } else {
                 pthread_detach(thread_id);
             }
