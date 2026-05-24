@@ -272,12 +272,12 @@ void *gestionClient(void *arg) {
             uint16_t num_billet = grouptab[id_g].nbmessage - 1;
 
             uint16_t rep_entete = htons((REP_POSTER_BILLET << 11) | (id_g & 0x07FF));
-            uint16_t rep_numb = htons(num_billet); 
+            uint16_t rep_numb = htons(num_billet<<5); 
             uint8_t buf_rep[4];
             memcpy(buf_rep, &rep_entete, 2);
             memcpy(buf_rep + 2, &rep_numb, 2);
 
-            send(sock_client, buf_rep, 4, 0);
+            send_securise(sock_client, buf_rep, 4);
         }
 
         pthread_mutex_unlock(&verrou); 

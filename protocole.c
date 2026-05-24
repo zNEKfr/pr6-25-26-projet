@@ -165,9 +165,19 @@ void prep_demande_membres(uint16_t id_user, uint16_t id_groupe, uint8_t *buf, in
 
 
 static ssize_t recv_securise(int fd,void *buf,size_t n) {
+    size_t recu=0;
+    while (recu< n) {
+        ssize_t r =recv(fd,(char*)buf+recu, n-recu,0);
+        if (r<=0) return r;
+        recu+=r;
+    }
+    return recu;
+}
+
+static ssize_t send_securise(int fd,void *buf,size_t n) {
     size_t envoye=0;
     while (envoye< n) {
-        ssize_t r =recv(fd,(char*)buf+envoye, n-envoye,0);
+        ssize_t r =send(fd,(char*)buf+envoye, n-envoye,0);
         if (r<=0) return r;
         envoye+=r;
     }
