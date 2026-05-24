@@ -1,0 +1,5 @@
+serveur
+client
+*.o
+*.a
+.nfs*

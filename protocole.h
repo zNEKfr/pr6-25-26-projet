@@ -95,4 +95,23 @@ void extraire_demande_liste(uint16_t entete, uint8_t *reststruct,uint16_t *id_u,
 void prep_envoie_listebillet(uint16_t id_groupe, uint16_t nb_billets,struct MessageStocke **messages, uint8_t *buf, int *lenTotal);
 void prep_envoie_invitation_user(int id, int idg, uint16_t tab[], int nbid, char *buff, int *taille_total);
 
+static ssize_t recv_securise(int fd,void *buf,size_t n) {
+    size_t recu=0;
+    while (recu< n) {
+        ssize_t r =recv(fd,(char*)buf+recu, n-recu,0);
+        if (r<=0) return r;
+        recu+=r;
+    }
+    return recu;
+}
+
+static ssize_t send_securise(int fd,void *buf,size_t n) {
+    size_t envoye=0;
+    while (envoye< n) {
+        ssize_t r =send(fd,(char*)buf+envoye, n-envoye,0);
+        if (r<=0) return r;
+        envoye+=r;
+    }
+    return envoye;
+}
 #endif

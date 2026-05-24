@@ -424,8 +424,8 @@ int main() {
             continue;
         }
 
-        int s_mem = socket(AF_INET6, SOCK_STREAM, 0);
-        if (connect(s_mem, (struct sockaddr *)&adr_serv, sizeof(adr_serv)) != 0) {
+        int sock = socket(AF_INET6, SOCK_STREAM, 0);
+        if (connect(sock, (struct sockaddr *)&adr_serv, sizeof(adr_serv)) != 0) {
             perror("err au niveau connect membres");
             continue;
         }
@@ -434,34 +434,33 @@ int main() {
         int taille = 0;
 
         prep_demande_membres(mon_id, id_g, buf, &taille);
-        send(s_mem, buf, taille, 0);
+        send(sock, buf, taille, 0);
 
         uint16_t entete_rep;
-        if (recv(s_mem, &entete_rep, 2, 0) <= 0) {
+        if (recv(sock, &entete_rep, 2, 0) <= 0) {
             perror("recv membres");
-            close(s_mem);
+            close(sock);
             continue;
         }
 
         entete_rep = ntohs(entete_rep);
         uint16_t code_rep = entete_rep >> 11;
-        uint16_t nb = entete_rep & 0x07FF;
 
         if (code_rep == REP_ERREUR) {
             printf("erreur liste membres refusée\n");
-            close(s_mem);
+            close(sock);
             continue;
         }
 
         if (code_rep != REP_LISTE_MEMBRES) {
             printf("réponse inattendue membres : code %d\n", code_rep);
-            close(s_mem);
+            close(sock);
             continue;
         }
 
 
         uint16_t nb_bin;
-        recv(s_mem, &nb_bin, 2, 0);
+        recv(sock, &nb_bin, 2, 0);
         uint16_t nb = ntohs(nb_bin);
 
         printf("membres du groupe %d :\n", id_g);
@@ -469,13 +468,13 @@ int main() {
             uint16_t idlignz;
             char nom_tmp[11];
             memset(nom_tmp, 0, 11);
-            recv(s_mem, &idlignz,2, 0);
-            recv(s_mem,nom_tmp,10,0);
+            recv(sock, &idlignz,2, 0);
+            recv(sock,nom_tmp,10,0);
             printf("- user %d : %s\n", ntohs(idlignz)>>5, nom_tmp);
         }
 
 
-        close(s_mem);
+        close(sock);
     }
         else if (strlen(tampon) > 0) { 
             printf("commande invalide il faut taper /post <msg> ou /hist\n");
