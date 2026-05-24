@@ -524,10 +524,10 @@ void *gestionClient(void *arg) {
                 }
 
         } else if (code == REQ_LISTE_MEMBRES) {
-        uint16_t id_u = entete & 0x07FF;
+        uint16_t id_u = entete&0x07FF;
         uint16_t ligne_idg;
         
-        if (recv(sock_client, &ligne_idg, 2, 0) <= 0) return NULL;
+        if (recv_securise(sock_client, &ligne_idg, 2) <= 0) return NULL;
         ligne_idg = ntohs(ligne_idg);
         uint16_t id_g = ligne_idg >> 5;
 
@@ -539,17 +539,26 @@ void *gestionClient(void *arg) {
         } else {
             struct Groupe *g = &grouptab[id_g];
             
-            uint16_t entete_rep = htons((REP_LISTE_MEMBRES << 11) | (g->nb_iduser & 0x07FF));
+            uint16_t entete_rep =htons((REP_LISTE_MEMBRES << 11) | (id_g& 0x07FF));
             
-            int taille_rep = 2 + (g->nb_iduser * 2);
+            int taille_rep=2+2+(g->nb_iduser*(2+10));
             uint8_t *buf_mem = malloc(taille_rep);
-            
-            memcpy(buf_mem, &entete_rep, 2);
-            for(int i=0; i < g->nb_iduser; i++) {
-                uint16_t id_mem_be = htons(g->iduser[i] << 5);
-                memcpy(buf_mem + 2 + (i*2), &id_mem_be, 2);
+            int pos=0;
+            memcpy(buf_mem,&entete_rep, 2);
+            pos+= 2;
+            uint16_t nb_enbe = htons(g->nb_iduser); 
+            memcpy(buf_mem +pos, &nb_enbe, 2);
+            pos+= 2;
+            for(int i=0;i<g->nb_iduser;i++) {
+                uint16_t id_mem_be=htons((g->iduser[i] & 0x07FF) << 5);
+                memcpy(buf_mem+pos,&id_mem_be,2);
+                pos+= 2;
+                char nom_tmp[10];
+                memset(nom_tmp, 0, 10);
+                memcpy(nom_tmp,usertab[g->iduser[i]-1000].nom, 10);
+                memcpy(buf_mem+pos, nom_tmp, 10);
+                pos+=10;
             }
-            
             send(sock_client, buf_mem, taille_rep, 0);
             free(buf_mem);
         }

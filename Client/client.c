@@ -459,23 +459,24 @@ int main() {
             continue;
         }
 
+
+        uint16_t nb_bin;
+        recv(s_mem, &nb_bin, 2, 0);
+        uint16_t nb = ntohs(nb_bin);
+
         printf("membres du groupe %d :\n", id_g);
-
-        for (int i = 0; i < nb; i++) {
-            uint16_t id_mem_bin;
-
-            if (recv(s_mem, &id_mem_bin, 2, 0) <= 0) {
-                perror("recv membre");
-                break;
-            }
-
-            uint16_t id_mem = ntohs(id_mem_bin) >> 5;
-            printf("- user %d\n", id_mem);
+        for(int i=0; i<nb; i++) {
+            uint16_t idlignz;
+            char nom_tmp[11];
+            memset(nom_tmp, 0, 11);
+            recv(s_mem, &idlignz,2, 0);
+            recv(s_mem,nom_tmp,10,0);
+            printf("- user %d : %s\n", ntohs(idlignz)>>5, nom_tmp);
         }
+
 
         close(s_mem);
     }
-        
         else if (strlen(tampon) > 0) { 
             printf("commande invalide il faut taper /post <msg> ou /hist\n");
         }
