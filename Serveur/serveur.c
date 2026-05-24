@@ -24,7 +24,7 @@ struct infoCli{
 struct Utilisateur usertab[100];
 struct Groupe grouptab[100];
 uint16_t cmpte_billets = 0;
-int idgroupe = 0;
+int idgroupe = 1;
 int idFourni = 1000;
 // des plages id different pr eviter les conflits 
 
@@ -419,31 +419,59 @@ void *gestionClient(void *arg) {
 
             pthread_mutex_lock(&verrou);
 
-            int trouve = 0;
+            int trouve=0;
 
-            for (int i = 0; i < idgroupe; i++) {
-                if (grouptab[i].id == id_g) {
-                    struct Groupe *g = &grouptab[i];
+            for (int i=0; i <idgroupe; i++) {
+                if (grouptab[i].id==id_g) {
+                    struct Groupe *g=&grouptab[i];
                     trouve = 1;
 
                     // chercher dans idattente
                     int pos = -1;
-                    for (int j = 0; j < g->nb_idattente; j++) {
+                    for (int j = 0; j <g->nb_idattente;j++) {
                         if (g->idattente[j] == id_user) {
                             pos = j;
                             break;
                         }
                     }
-
-                    if (an == 1) { // accepter
+                    if (an == 1) {
                         if (pos != -1 && g->nb_iduser < 100) {
                             g->iduser[g->nb_iduser] = id_user;
                             g->nb_iduser++;
                             envoyer_notif_accept(id_g, id_user);
-                            for (int k = pos; k < g->nb_idattente - 1; k++) {
-                                g->idattente[k] = g->idattente[k + 1];
-                            }
+                                for (int k = pos; k < g->nb_idattente - 1; k++) {
+                                    g->idattente[k] = g->idattente[k + 1];
+                                }
                             g->nb_idattente--;
+
+                            uint8_t buf_rep[2+2+16+2+(g->nb_iduser)*(2+10)];
+                            int pointeur=0;
+
+                            uint16_t l1 = htons((REP_REPONDRE_INVITATION << 11) | (id_g & 0x07FF));
+                            memcpy(buf_rep +pointeur, &l1, 2);
+                            pointeur+= 2;
+                            uint16_t port_md=htons(555);
+                            memcpy(buf_rep+pointeur, &port_md, 2);
+                            pointeur+= 2;
+                            memcpy(buf_rep+ pointeur,g->addrmulti, 16);
+                            pointeur+= 16;
+                            uint16_t nb_membres = htons(g->nb_iduser);
+                            memcpy(buf_rep + pointeur, &nb_membres, 2);
+                            pointeur += 2;
+                            for (int k = 0; k < g->nb_iduser; k++) {
+                                uint16_t id_mem = htons((g->iduser[k] & 0x07FF) << 5);
+                                memcpy(buf_rep +pointeur, &id_mem, 2);
+                                pointeur += 2;
+                                char nom_mem[10];
+                                memset(nom_mem, 0, 10);
+                                int tmp= g->iduser[k] -1000;
+                                if (tmp>=0&&tmp < 100){
+                                    memcpy(nom_mem,usertab[tmp].nom,10);
+                                }
+                                memcpy(buf_rep + pointeur, nom_mem,10);
+                                pointeur += 10;
+                            }
+                            send_securise(sock_client, buf_rep, pointeur);
                         }
                     }
                     else if (an == 0) { // refuser
@@ -454,7 +482,7 @@ void *gestionClient(void *arg) {
                             g->nb_idattente--;
                         }
                     }
-                    else if (an == 2) { // quit
+                    else if (an == 2){ // quit
                         if (id_user == g->idadmin) {
                             envoie_notif_fermeture(id_g);
 
@@ -463,19 +491,19 @@ void *gestionClient(void *arg) {
                             g->nb_idattente = 0;
                             g->nbmessage = 0;
                         }
-                        else {
-                            int pos2 = -1;
+                        else{
+                            int pos2 =-1;
 
-                            for (int j = 0; j < g->nb_iduser; j++) {
-                                if (g->iduser[j] == id_user) {
+                            for (int j=0; j< g->nb_iduser;j++){
+                                if (g->iduser[j] ==id_user) {
                                     pos2 = j;
                                     break;
                                 }
                             }
 
-                            if (pos2 != -1) {
-                                for (int k = pos2; k < g->nb_iduser - 1; k++) {
-                                    g->iduser[k] = g->iduser[k + 1];
+                            if (pos2 != -1){
+                                for (int k = pos2; k <g->nb_iduser-1; k++) {
+                                    g->iduser[k]= g->iduser[k+1];
                                 }
 
                                 g->nb_iduser--;
@@ -486,14 +514,15 @@ void *gestionClient(void *arg) {
 
                     break;
                 }
+                
             }
+            pthread_mutex_unlock(&verrou);
 
-                uint16_t id_g_rep = id_g;
+                if (an == 0 || an == 2) {
+                        uint16_t rep = htons(REP_INVITER_UTILISATEUR << 11);
+                        send_securise(sock_client, &rep, 2);
+                }
 
-                pthread_mutex_unlock(&verrou);
-
-                uint16_t rep = htons((REP_REPONDRE_INVITATION << 11) | (id_g_rep & 0x07FF));
-                send(sock_client, &rep, 2, 0);
         } else if (code == REQ_LISTE_MEMBRES) {
         uint16_t id_u = entete & 0x07FF;
         uint16_t ligne_idg;

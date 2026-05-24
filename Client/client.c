@@ -366,43 +366,52 @@ int main() {
         free(ids);
         free(buff);
         close(s_invite);
-        }else if (strncmp(tampon, "/repinvit ", 10) == 0) {
+        }else if (strncmp(tampon,"/repinvit",9)== 0) {
             uint16_t id_g;
             uint16_t an;
 
-            if (sscanf(tampon + 10, "%hu %hu", &id_g, &an) != 2) {
-                printf("usage : /repinvit <id_groupe> <0_refuser_1_accepter_2_quitter>\n");
+            if (sscanf(tampon+10,"%hu %hu", &id_g,&an)!= 2) {
+                printf("usage:/repinvit <id_groupe> <0_refuser_1_accepter_2_quitter>\n");
                 continue;
             }
-
             int s_rep = socket(AF_INET6, SOCK_STREAM, 0);
             if (connect(s_rep, (struct sockaddr *)&adr_serv, sizeof(adr_serv)) != 0) {
-                perror("erreur au niveau connect reponse invitation");
+                perror("connect reponse invitation");
                 continue;
             }
-
             uint8_t buf[16];
-            int taille = 0;
-
+            int taille=0;
             prep_reponse_invitation(mon_id, id_g, an, buf, &taille);
-            send(s_rep, buf, taille, 0);
-
+            send_securise(s_rep, buf, taille);
             uint16_t rep;
-            if (recv(s_rep, &rep, 2, 0) <= 0) {
-                perror("erreur au niveau recv reponse invitation");
-                close(s_rep);
-                continue;
-            }
+            if (recv_securise(s_rep, &rep, 2) <= 0) { close(s_rep); continue; }
+            uint16_t code_rep = ntohs(rep) >> 11;
+            if (code_rep == REP_REPONDRE_INVITATION && an == 1) {
+                uint16_t port_multi;
 
-            rep = ntohs(rep);
-            uint16_t code_rep = rep >> 11;
+                uint8_t ip_multi[16];
 
-            if (code_rep == REP_REPONDRE_INVITATION) {
-                printf("réponse de l'invitation enregistree\n");
-            } else if (code_rep == REP_ERREUR) {
-                printf("erreur : réponse invitation refusée\n");
+
+                uint16_t nb_bin;
+                recv_securise(s_rep,&port_multi,2);
+                recv_securise(s_rep,ip_multi,16);
+                recv_securise(s_rep,&nb_bin,2);
+
+                uint16_t nb_membres = ntohs(nb_bin);
+                printf("rejoint le groupe %d, %d membres :\n", id_g, nb_membres);
+
+                for (int k = 0; k < nb_membres; k++) {
+                    uint16_t id_bin;
+                    char nom[11];
+                    memset(nom, 0, 11);
+                    recv_securise(s_rep, &id_bin, 2);
+                    recv_securise(s_rep, nom, 10);
+                    printf("  -user %d :%s\n",ntohs(id_bin)>>5,nom);
+                }
+            } else if (code_rep == REP_INVITER_UTILISATEUR) {
+                printf("réponse enregistree\n");
             } else {
-                printf("code de reponse inattendue : %d\n", code_rep);
+                printf("erreur code %d\n", code_rep);
             }
 
             close(s_rep);
