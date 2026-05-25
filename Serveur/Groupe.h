@@ -19,8 +19,9 @@ struct Groupe {
 // getter setter
 uint16_t getid(const struct Groupe *a);
 void setid(struct Groupe *a, uint16_t id);
+int idappartient(struct Groupe *a, uint16_t idu);
 void initialiser_groupe(struct Groupe *g, uint16_t id, uint8_t *ip_bin, char *nom, uint16_t len_nom, uint16_t admin_id);
-
+int verif_admin(struct Groupe *g, uint16_t id_u);
 uint16_t getport(const struct Groupe *a);
 void setport(struct Groupe *a, uint16_t port);
 

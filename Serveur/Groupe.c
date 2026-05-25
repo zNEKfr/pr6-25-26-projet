@@ -58,6 +58,7 @@ int recuperer_Message_groupe(struct Groupe *groupetab, uint16_t idgroupe, uint16
     struct Groupe *g = &groupetab[idgroupe];
 
     if (idmessage == 0 && idrep == 0) {
+
         for (int j = 0; index_recherche < max_envoi && j < g->nbmessage; j++) {
             resultat[index_recherche++] = g->messages[j];
         }
@@ -72,7 +73,9 @@ int recuperer_Message_groupe(struct Groupe *groupetab, uint16_t idgroupe, uint16
     }
 
     if (tmpdepart == -1) return 0;
-    for (int j = tmpdepart + 1; index_recherche < max_envoi && j < g->nbmessage; j++) {
+    for (int j=tmpdepart+1;index_recherche< max_envoi&&j<g->nbmessage;j++) {
+
+        
         resultat[index_recherche++] = g->messages[j];
     }
 
@@ -81,28 +84,41 @@ int recuperer_Message_groupe(struct Groupe *groupetab, uint16_t idgroupe, uint16
 
 int preparer_historique_reseau(struct Groupe *groupetab, uint16_t idgroupe, uint16_t num_billet, struct msgStock *dest) {
     
-    if (idgroupe < 0 || idgroupe >= 100) return 0;
-    struct Groupe *g = &groupetab[idgroupe];
+    if (idgroupe <0||idgroupe >= 100) return 0;
+    struct Groupe *g=&groupetab[idgroupe];
 
-    int nb_ajoutes = 0;
+    int nb_ajoutes=0;
 
-    for (int i = 0; i < g->nbmessage; i++) {
-        struct MessageStocke *m = g->messages[i];
 
-        if (num_billet == 0 || m->indiceMessage >= num_billet) {
+    for (int i=0;i<g->nbmessage;i++) {
+        struct MessageStocke *m=g->messages[i];
+
+        if (num_billet== 0||m->indiceMessage>=num_billet) {
             
-            dest[nb_ajoutes].idAuteur = htons(m->idAuteur);
-            dest[nb_ajoutes].indiceMessage = htons(m->indiceMessage);
-            dest[nb_ajoutes].indiceReponse = htons(m->indiceReponse);
-            dest[nb_ajoutes].longueur = htons(m->longueur);
+            dest[nb_ajoutes].idAuteur=htons(m->idAuteur);
+            dest[nb_ajoutes].indiceMessage=htons(m->indiceMessage);
+            dest[nb_ajoutes].indiceReponse=htons(m->indiceReponse);
+            dest[nb_ajoutes].longueur=htons(m->longueur);
             
-            memset(dest[nb_ajoutes].texte, 0, 512);
-            memcpy(dest[nb_ajoutes].texte, m->texte, m->longueur);
+            memset(dest[nb_ajoutes].texte,0,512);
+            memcpy(dest[nb_ajoutes].texte,m->texte, m->longueur);
 
             nb_ajoutes++;
-            if (nb_ajoutes >= 10) break;
+            if (nb_ajoutes>=10) break;
         }
     }
 
     return nb_ajoutes; 
+}
+
+
+int idappartient(struct Groupe *g, uint16_t id_u) {
+    for (int i = 0; i<g->nb_iduser;i++) {
+        if (g->iduser[i]==id_u) return 1;
+    }
+    return 0;
+}
+
+int verif_admin(struct Groupe *g, uint16_t id_u) {
+    return g->idadmin == id_u;
 }

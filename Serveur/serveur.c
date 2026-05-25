@@ -249,6 +249,7 @@ void *gestionClient(void *arg) {
         ligne_idg = ntohs(ligne_idg);
         uint16_t id_g = ligne_idg >> 5;
         uint16_t len = ntohs(len_be);
+        
 
         char msg[512];
         memset(msg, 0, sizeof(msg));
@@ -256,8 +257,8 @@ void *gestionClient(void *arg) {
         int total_recu = 0;
         int a_recevoir = (len < 511) ? len : 511; 
 
-        while (total_recu < a_recevoir) {
-            int r = recv(sock_client, msg + total_recu, a_recevoir - total_recu, 0);
+        while (total_recu<a_recevoir) {
+            int r = recv(sock_client,msg+total_recu,a_recevoir-total_recu,0);
             if (r <= 0) {
                 break; 
             }
@@ -289,12 +290,18 @@ void *gestionClient(void *arg) {
         uint8_t buffer_rep[65535]; // taille max d'un paquet, à voir si on veut limiter à une taille plus petite pour éviter les problèmes de fragmentation
         int total_envoye = 0;
 
-        if (recv(sock_client, reste_requete, 4, 0) < 4) {
+        if (recv_securise(sock_client, reste_requete, 4) <=0) {
             perror("erreur lors de l'envoie du reste de la structure");
             close(sock_client);
             return NULL;
         }
-        extraire_demande_liste(entete, reste_requete, &id_u, &id_g, &numb, &numr); 
+        
+        extraire_demande_liste(entete, reste_requete, &id_u, &id_g, &numb, &numr);
+       if (!idappartient(&grouptab[id_g], id_u)) {
+            uint16_t err = htons(REP_ERREUR << 11);
+            send(sock_client, &err, 2, 0);
+        }
+        else{
         pthread_mutex_lock(&verrou);
         int nb_reels_de_caractère = recuperer_Message_groupe(grouptab, id_g, numb, numr, 1000, resultats); // faudra voir si on autorise + ou - 1000 messages en fonction de la taille max de chaque message, 1000 le nombre maximal de message dans un groupe semble être raisonnalble à voir
         for(int i=0;i<nb_reels_de_caractère;i++){
@@ -310,7 +317,7 @@ void *gestionClient(void *arg) {
             int r = send(sock_client, buffer_rep + total_envoye, taille_paquet - total_envoye, 0);
             if (r <= 0) break;
             total_envoye += r;
-        }
+        }}
         
     } 
     else if (code == REQ_LISTE_INVITATIONS) {
@@ -319,8 +326,10 @@ void *gestionClient(void *arg) {
     uint8_t buffer_rep[4096];
     int pos = 2;
     uint16_t nb = 0;
+    
 
     pthread_mutex_lock(&verrou);
+    
 
     for (int i = 0; i < idgroupe; i++) {
         struct Groupe *g = &grouptab[i];
@@ -356,7 +365,7 @@ void *gestionClient(void *arg) {
 
     send(sock_client, buffer_rep, pos, 0);
     }
-    else if (code == REQ_INVITER_UTILISATEUR) {
+    else if (code == (REQ_INVITER_UTILISATEUR)) {
     uint16_t id_admin = entete & 0x7FF; 
     uint16_t ligne2, id_g, nbid;
     int verif = 0;
@@ -372,6 +381,7 @@ void *gestionClient(void *arg) {
     pthread_mutex_lock(&verrou);
 
     struct Groupe *g = NULL;
+    
     for (int i = 0; i < idgroupe; i++) {
         if (grouptab[i].id == id_g) {
             verif = 1;
@@ -380,9 +390,18 @@ void *gestionClient(void *arg) {
         }
     }
 
+    
+
     if (verif == 0) {
         printf("groupe %d inexistant\n", id_g);
-    } else {
+    }else if(!verif_admin(g, id_admin)){
+        
+        uint16_t err=htons(REP_ERREUR << 11);
+        send(sock_client,&err,2, 0);
+        pthread_mutex_unlock(&verrou);
+        close(sock_client);
+        return NULL;} 
+    else {
         for (int j = 0; j < nbid; j++) {
             uint16_t val_invit;
             recv(sock_client, &val_invit, 2, 0);
@@ -483,14 +502,18 @@ void *gestionClient(void *arg) {
                         }
                     }
                     else if (an == 2){ // quit
+
                         if (id_user == g->idadmin) {
                             envoie_notif_fermeture(id_g);
-
                             g->id = 0;
                             g->nb_iduser = 0;
                             g->nb_idattente = 0;
                             g->nbmessage = 0;
                         }
+                        if (!idappartient(&grouptab[id_g], id_user)) {
+                            uint16_t err = htons(REP_ERREUR << 11);
+                            send(sock_client, &err, 2, 0);
+                        } 
                         else{
                             int pos2 =-1;
 
@@ -500,12 +523,10 @@ void *gestionClient(void *arg) {
                                     break;
                                 }
                             }
-
                             if (pos2 != -1){
                                 for (int k = pos2; k <g->nb_iduser-1; k++) {
                                     g->iduser[k]= g->iduser[k+1];
                                 }
-
                                 g->nb_iduser--;
                                 envoyer_notif_quit(id_g, id_user);
                             }
@@ -527,21 +548,24 @@ void *gestionClient(void *arg) {
         uint16_t id_u = entete&0x07FF;
         uint16_t ligne_idg;
         
-        if (recv_securise(sock_client, &ligne_idg, 2) <= 0) return NULL;
-        ligne_idg = ntohs(ligne_idg);
-        uint16_t id_g = ligne_idg >> 5;
+        if (recv_securise(sock_client,&ligne_idg, 2) <= 0) return NULL;
+        ligne_idg=ntohs(ligne_idg);
+        uint16_t id_g=ligne_idg >>5;
 
         pthread_mutex_lock(&verrou);
         
-        if (id_g >= idgroupe) {
-            uint16_t err = htons(REP_ERREUR << 11);
-            send(sock_client, &err, 2, 0);
+        if (id_g >=idgroupe) {
+            uint16_t err =htons(REP_ERREUR << 11);
+            send(sock_client,&err,2,0);
         } else {
             struct Groupe *g = &grouptab[id_g];
-            
-            uint16_t entete_rep =htons((REP_LISTE_MEMBRES << 11) | (id_g& 0x07FF));
-            
-            int taille_rep=2+2+(g->nb_iduser*(2+10));
+            if (!idappartient(&grouptab[id_g], id_u)) {
+                uint16_t err = htons(REP_ERREUR << 11);
+                send(sock_client, &err, 2, 0);
+            } 
+            else{
+                 uint16_t entete_rep =htons((REP_LISTE_MEMBRES<<11)|(id_g&0x07FF));
+            int taille_rep=(g->nb_iduser*(12))+4;
             uint8_t *buf_mem = malloc(taille_rep);
             int pos=0;
             memcpy(buf_mem,&entete_rep, 2);
@@ -554,15 +578,16 @@ void *gestionClient(void *arg) {
                 memcpy(buf_mem+pos,&id_mem_be,2);
                 pos+= 2;
                 char nom_tmp[10];
-                memset(nom_tmp, 0, 10);
+                memset(nom_tmp,0,10);
                 memcpy(nom_tmp,usertab[g->iduser[i]-1000].nom, 10);
                 memcpy(buf_mem+pos, nom_tmp, 10);
                 pos+=10;
             }
             send(sock_client, buf_mem, taille_rep, 0);
             free(buf_mem);
+
+            }
         }
-        
         pthread_mutex_unlock(&verrou);
     }
     
