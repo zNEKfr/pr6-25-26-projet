@@ -48,14 +48,14 @@ void *ecouter_notif(void *arg) {
                 }
                 else if (code == REP_NOTIF_QUIT && r >= 4) {
                     uint16_t id_user = ntohs(paquet[1]) >> 5;
-                    printf("\n %d a quitté le groupe %d !\n", id_user, id_g);
+                    printf("\n %d a quitte le groupe %d !\n", id_user, id_g);
                 }
                 else if (code == REP_NOTIF_FERMETURE) {
                     printf("\n le groupe %d a été fermé par son admin !\n", id_g);
             }
-        }
-        return NULL;
+        }  
     }
+    return NULL;
 }
 
 void *notif_recep(void *arg){
@@ -81,9 +81,9 @@ void *notif_recep(void *arg){
         uint16_t code=msg>>11;
         uint16_t idg=msg&0x07FF;
         if(code==REP_NOTIF_INVIT){
-            printf("\n (notification) invitation à rejoindre le groupe %d\n",idg);
+            printf("\n (******* notification *******) invitation à rejoindre le groupe %d\n",idg);
         }else if(code==REP_NOTIF_RECUP){
-            printf("\n(notification) utilisateur a récupéré votre billet dans le groupe %d\n",idg);
+            printf("\n(******* notification *******) utilisateur a récupéré votre billet dans le groupe %d\n",idg);
         }
     }
     return NULL;
@@ -159,12 +159,12 @@ int main() {
     uint16_t code_ins=entete_rep>>11;
     uint16_t mon_id=entete_rep&0x07FF;
     if(code_ins==REP_ERREUR){
-        printf("erreur : requête invalide ! vérifiez si elle est bien formée !");
+        printf("erreur la requête est invalide, vérifiez si bien construite!");
         close(inscr);
         return 1;
     }
     else if (code_ins != REP_INSCRIPTION) {
-        printf("err inscription : code %d reçu au lieu de 2\n", code_ins);
+        printf("erreur d'inscription : code %d reçu au lieu de 2...\n", code_ins);
         return 1;
     }
     
@@ -242,7 +242,7 @@ int main() {
             connect(s_post,(struct sockaddr *) &adr_serv , sizeof(adr_serv));
             char msg_a_envoyer[512];
             if(sscanf(tampon+6, "%hu %511[^\n]", &idg, msg_a_envoyer)!=2){
-                printf("mauvais usage:/post <id_groupe> <message>\n");
+                printf("mauvaise commende/post <id_groupe> <message>\n");
                 continue;
                 
             }
@@ -271,13 +271,13 @@ int main() {
                 uint16_t numb = ntohs(rep_numb) >> 5;
 
                 if (code == REP_POSTER_BILLET) {
-                    printf("message envoyé dans groupe %d, numéro %d\n", idg, numb);
+                    printf("message envoyé dans le groupe %d, numéro %d\n", idg, numb);
                 } 
                 else if(idg!=idg_verif) {
-                    printf("réponse inattendue : code %d\n", code);
+                    printf("réponse inattendue  code %d\n", code);
                 }
                 else{
-                    printf("réponse inattendue : code %d\n", code);
+                    printf("réponse inattendue  code %d\n", code);
                 }
             }
             }
@@ -295,14 +295,14 @@ int main() {
 
             int s_rep = socket(AF_INET6, SOCK_STREAM, 0);
             if (connect(s_rep, (struct sockaddr *)&adr_serv, sizeof(adr_serv)) != 0) {
-                perror("err : connect rep billet");
+                perror("erreur du connect pour rep billet");
                 continue;
             }
 
             uint8_t buf[1000]; // 1000 pr assez de places dans entete 
             int taille = 0;
 
-            prep_reponse_billet(id_g, numb, texte, mon_id, buf, &taille);       
+            prep_reponse_billet(mon_id, id_g, numb, texte, buf, &taille);       
             send_securise(s_rep, buf, taille);
 
             uint16_t rep1;
@@ -426,12 +426,12 @@ int main() {
         free(ids);
         free(buff);
         close(s_invite);
-        }else if (strncmp(tampon,"/repinvit",9)== 0) {
+        }else if (strncmp(tampon,"/repinvitation ",15)== 0) {
             uint16_t id_g;
             uint16_t an;
 
-            if (sscanf(tampon+10,"%hu %hu", &id_g,&an)!= 2) {
-                printf("usage:/repinvit <id_groupe> <0_refuser_1_accepter_2_quitter>\n");
+            if (sscanf(tampon+15,"%hu %hu", &id_g,&an)!= 2) {
+                printf("usage: /repinvitation <id_groupe> <0 pour refuser-1 pouraccepter-2 pour quitter>\n");
                 continue;
             }
             int s_rep = socket(AF_INET6, SOCK_STREAM, 0);
