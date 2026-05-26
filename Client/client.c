@@ -104,8 +104,8 @@ void dmd_list_msg(int fd, uint16_t id_u , uint16_t id_g){
     uint16_t rep_entete; // recoit code 17 
     uint16_t nb_msg_bin;// recoit le nb de msg en format binaire
     
-    if (recv(fd, &rep_entete, 2, 0) <= 0) return;
-    if (recv(fd, &nb_msg_bin, 2, 0) <= 0) return;
+    if (recv_securise(fd, &rep_entete, 2) <= 0) return;
+    if (recv_securise(fd, &nb_msg_bin, 2) <= 0) return;
     
     int nb = ntohs(nb_msg_bin); // pr l'avoir en format lisible
     printf("\n[historique] %d  nombre msg reçus :\n", nb);
@@ -114,16 +114,16 @@ void dmd_list_msg(int fd, uint16_t id_u , uint16_t id_g){
         uint16_t id_ecrivian_mess;
         uint16_t numb_numr_mess;
         uint16_t len_mess;
-        if (recv(fd,&id_ecrivian_mess,2,0) <= 0) break;
+        if (recv_securise(fd,&id_ecrivian_mess,2) <= 0) break;
         uint16_t id_auteur = ntohs(id_ecrivian_mess) >> 5;
-        if (recv(fd, &numb_numr_mess,2,0) <= 0) break;
+        if (recv_securise(fd, &numb_numr_mess,2) <= 0) break;
         uint16_t numb = ntohs(numb_numr_mess) >> 5;
         uint16_t numr = ntohs(numb_numr_mess) & 0x1F;
-         if (recv(fd,&len_mess,2,0)<= 0) break;
+         if (recv_securise(fd,&len_mess,2)<= 0) break;
         uint16_t len = ntohs(len_mess);
         char data[512];
         memset(data, 0, sizeof(data));
-        if (recv(fd, data, len, 0) <= 0) break;
+        if (recv_securise(fd, data, len) <= 0) break;
 
         printf("  [#%d r%d] user %d : %s\n", numb, numr, id_auteur, data);
     }
@@ -427,6 +427,7 @@ int main() {
         free(buff);
         close(s_invite);
         }else if (strncmp(tampon,"/repinvitation ",15)== 0) {
+            
             uint16_t id_g;
             uint16_t an;
 
