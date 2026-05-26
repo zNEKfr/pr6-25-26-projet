@@ -30,6 +30,8 @@
 #define REP_NOTIF_FERMETURE 21
 #define REP_NOTIF_INVIT 22
 #define REP_NOTIF_RECUP 23
+#define REQ_REPONDRE_BILLET 14
+#define REP_REPONDRE_BILLET 15
 
 //certain protocoles pas respecter
 
@@ -94,6 +96,7 @@ void prep_demande_membres(uint16_t id_user, uint16_t id_groupe, uint8_t *buf, in
 void extraire_demande_liste(uint16_t entete, uint8_t *reststruct,uint16_t *id_u, uint16_t *id_g, uint16_t *numb, uint16_t *numr);
 void prep_envoie_listebillet(uint16_t id_groupe, uint16_t nb_billets,struct MessageStocke **messages, uint8_t *buf, int *lenTotal);
 void prep_envoie_invitation_user(int id, int idg, uint16_t tab[], int nbid, char *buff, int *taille_total);
+void prep_reponse_billet(uint16_t id_user, uint16_t id_groupe, uint16_t numb, char *msg, uint8_t *buf, int *taille_total);
 
 static ssize_t recv_securise(int fd,void *buf,size_t n) {
     size_t recu=0;
