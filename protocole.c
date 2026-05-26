@@ -42,21 +42,7 @@ void prep_billet(uint16_t id_groupe, char *msg, uint16_t id_utilisateur, uint8_t
 
     *lenTotal = i; 
 }
-/*
-void extraire_demande_liste(uint16_t entete, uint8_t *reststruct, uint16_t *id_u, uint16_t *id_g, uint16_t *numb, uint16_t *numr) {
 
-    uint16_t ligne2;
-    uint16_t ligne3;
-
-    *id_u = entete & 0x07FF; // les 5 premiers bits ont dehja été absorbé
-    memcpy(&ligne2, reststruct, 2);
-    memcpy(&ligne3, reststruct + 2, 2);
-    *id_g = ntohs(ligne2) & 0x07FF; 
-    uint16_t tmp = ntohs(ligne3);
-    //tiki taka
-    *numb = tmp >> 8;      
-    *numr = tmp & 0x00FF;  
-}*/
 void extraire_demande_liste(uint16_t entete, uint8_t *reststruct,uint16_t *id_u, uint16_t *id_g, uint16_t *numb, uint16_t *numr) {
     uint16_t ligne2;
     uint16_t ligne3;
@@ -116,6 +102,22 @@ void prep_envoie_listebillet(uint16_t id_groupe, uint16_t nb_billets, struct Mes
     }
 
     *lenTotal = tete_ecriture;
+}
+
+void prep_reponse_billet(uint16_t id_user, uint16_t id_groupe, uint16_t numb, char *msg, uint8_t *buf, int *taille_total) {
+    int i = 0;
+    uint16_t entete = htons((REQ_REPONDRE_BILLET << 11) | (id_user & 0x07FF));
+    uint16_t ligne_groupe = htons((id_groupe & 0x07FF) << 5);
+    uint16_t ligne_billet = htons((numb & 0x07FF) << 5);
+    uint16_t len = htons((uint16_t)strlen(msg));
+
+    memcpy(buf + i, &entete, 2); i += 2;
+    memcpy(buf + i, &ligne_groupe, 2); i += 2;
+    memcpy(buf + i, &ligne_billet, 2);i += 2;
+    memcpy(buf + i, &len, 2);i += 2;
+    memcpy(buf + i, msg, strlen(msg));i += strlen(msg);
+
+    *taille_total = i;
 }
 
 void prep_authentification(struct auth *paquet , uint16_t id){ // pr dire au serveur que je suis authentifier 

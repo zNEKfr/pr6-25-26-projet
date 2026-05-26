@@ -247,7 +247,7 @@ int main() {
             uint8_t buffer_billet[1000];
             int taille_totale;
 
-        prep_billet(id_groupe_actif, msg_a_envoyer, mon_id, buffer_billet, &taille_totale);
+            prep_billet(id_groupe_actif, msg_a_envoyer, mon_id, buffer_billet, &taille_totale);
             send(s_post, buffer_billet, taille_totale, 0);
 
             uint16_t rep_entete;
@@ -271,7 +271,50 @@ int main() {
                     printf("pas de réponse du serveur\n");
                 }
 
-    close(s_post);
+            close(s_post);
+            }
+            else if (strncmp(tampon, "/rep ", 5) == 0) {
+            uint16_t id_g;
+            uint16_t numb;
+            char texte[512];
+
+            if (sscanf(tampon + 5, "%hu %hu %[^\n]", &id_g, &numb, texte) != 3) { 
+                continue;
+            }
+
+            int s_rep = socket(AF_INET6, SOCK_STREAM, 0);
+            if (connect(s_rep, (struct sockaddr *)&adr_serv, sizeof(adr_serv)) != 0) {
+                perror("err : connect rep billet");
+                continue;
+            }
+
+            uint8_t buf[1000]; // 1000 pr assez de places dans entete 
+            int taille = 0;
+
+            prep_reponse_billet(mon_id, id_g, numb, texte, buf, &taille);
+            send_securise(s_rep, buf, taille);
+
+            uint16_t rep1;
+            uint16_t rep2;
+
+            if (recv_securise(s_rep, &rep1, 2) > 0 &&
+                recv_securise(s_rep, &rep2, 2) > 0) { 
+                uint16_t tete = ntohs(rep1);
+                uint16_t code_rep = tete >> 11;
+                uint16_t id_grp = tete & 0x07FF;
+                uint16_t val = ntohs(rep2);
+                uint16_t num_b = val >> 5;
+                uint16_t num_r = val & 0x1F;
+
+                if (code_rep == REP_REPONDRE_BILLET) {
+                    printf("reponse a ete ajouter dans groupe %d billet %d réponse %d\n", id_grp, num_b, num_r);
+                } else {
+                    printf("err serveur\n");
+                }
+            }
+
+            close(s_rep);
+        
         }
         else if (strcmp(tampon, "/invit") == 0) { // dmd invit
             int s_inv = socket(AF_INET6, SOCK_STREAM, 0);
