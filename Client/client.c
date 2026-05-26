@@ -242,8 +242,9 @@ int main() {
             connect(s_post,(struct sockaddr *) &adr_serv , sizeof(adr_serv));
             char msg_a_envoyer[512];
             if(sscanf(tampon+6, "%hu %511[^\n]", &idg, msg_a_envoyer)!=2){
-
-                //blabla
+                printf("mauvais usage:/post <id_groupe> <message>\n");
+                continue;
+                
             }
             //struct auth badge;
             //prep_authentification(&badge, mon_id); 
