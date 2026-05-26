@@ -256,7 +256,7 @@ void *gestionClient(void *arg) {
         
         int total_recu = 0;
         int a_recevoir = (len < 511) ? len : 511; 
-
+            if (idappartient(&grouptab[id_g], id_u)) {
         while (total_recu<a_recevoir) {
             int r = recv(sock_client,msg+total_recu,a_recevoir-total_recu,0);
             if (r <= 0) {
@@ -266,7 +266,7 @@ void *gestionClient(void *arg) {
         }
 
         pthread_mutex_lock(&verrou);
-
+        
         if(enregistrer_message_groupe(grouptab, id_g, id_u, msg, (uint16_t)total_recu) == 0){
             envoyer_notif_billet(id_g);
 
@@ -283,7 +283,9 @@ void *gestionClient(void *arg) {
 
         pthread_mutex_unlock(&verrou); 
         
-       } else if (code == REQ_LISTE_BILLET) {
+       }else{
+        printf("vous n'avez pas accès à ce groupe");
+       } }else if (code == REQ_LISTE_BILLET) {
         uint16_t id_u, id_g, numb, numr;
         struct MessageStocke *resultats[1000]; 
         uint8_t reste_requete[4];

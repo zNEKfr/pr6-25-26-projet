@@ -237,9 +237,14 @@ int main() {
             close(s_hist);
         }
         else if (strncmp(tampon, "/post ", 6) == 0) { 
+            uint16_t idg;
             int s_post=socket(AF_INET6,SOCK_STREAM,0);
             connect(s_post,(struct sockaddr *) &adr_serv , sizeof(adr_serv));
-            char *msg_a_envoyer = tampon + 6; 
+            char msg_a_envoyer[512];
+            if(sscanf(tampon+6, "%hu %511[^\n]", &idg, msg_a_envoyer)!=2){
+
+                //blabla
+            }
             //struct auth badge;
             //prep_authentification(&badge, mon_id); 
             //send(s_poste, &badge, sizeof(struct auth), 0);
@@ -247,30 +252,34 @@ int main() {
             uint8_t buffer_billet[1000];
             int taille_totale;
 
-        prep_billet(id_groupe_actif, msg_a_envoyer, mon_id, buffer_billet, &taille_totale);
-            send(s_post, buffer_billet, taille_totale, 0);
+            prep_billet(idg, msg_a_envoyer, mon_id, buffer_billet, &taille_totale);
+            send_securise(s_post, buffer_billet, taille_totale);
 
             uint16_t rep_entete;
             uint16_t rep_numb;
 
-            if (recv(s_post, &rep_entete, 2, 0) > 0 &&
-                recv(s_post, &rep_numb, 2, 0) > 0) {
+            if (recv_securise(s_post, &rep_entete, 2) > 0 ) {
+                if(recv_securise(s_post, &rep_numb, 2) > 0){
 
+                
                 uint16_t entete = ntohs(rep_entete);
                 uint16_t code = entete >> 11;
-                uint16_t idg = entete & 0x07FF;
+                uint16_t idg_verif = entete & 0x07FF;
+                
 
                 uint16_t numb = ntohs(rep_numb) >> 5;
 
                 if (code == REP_POSTER_BILLET) {
                     printf("message envoyé dans groupe %d, numéro %d\n", idg, numb);
-                } else {
+                } 
+                else if(idg!=idg_verif) {
                     printf("réponse inattendue : code %d\n", code);
                 }
-                } else {
-                    printf("pas de réponse du serveur\n");
+                else{
+                    printf("réponse inattendue : code %d\n", code);
                 }
-
+                } 
+            }
     close(s_post);
         }
         else if (strcmp(tampon, "/invit") == 0) { // dmd invit
