@@ -354,7 +354,7 @@ int main() {
             send_securise(s_inv, buf, taille);
 
             uint16_t entete_rep;
-            if (recv_securise(s_inv, &entete_rep, 0) <= 0) {
+            if (recv_securise(s_inv, &entete_rep, 2) <= 0) {
                 perror("erreur -> recv_securise invitations");
                 close(s_inv);
                 continue;
