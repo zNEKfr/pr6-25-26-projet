@@ -153,9 +153,12 @@ int main() {
     req_inscription(ma_req, req, &taille_req);
     send(inscr, req, taille_req, 0);
    
-    struct reponse_inscription res;
-    recv(inscr, &res, sizeof(struct reponse_inscription), 0);
-    uint16_t entete_rep=ntohs(res.entete);
+    struct reponse_inscription resrep;
+    memset(&resrep, 0, sizeof(resrep));
+    if (recv_securise(inscr, &resrep.entete, 2)<= 0) {close(inscr); return 1; }
+    if (recv_securise(inscr, &resrep.PORTUDP, 2)<= 0)  {close(inscr); return 1; }
+    if (recv_securise(inscr, resrep.CLE, 113)<= 0) {close(inscr); return 1; }
+    uint16_t entete_rep=ntohs(resrep.entete);
     uint16_t code_ins=entete_rep>>11;
     uint16_t mon_id=entete_rep&0x07FF;
     if(code_ins==REP_ERREUR){
@@ -171,7 +174,7 @@ int main() {
     close(inscr);
 
     uint16_t *prt=malloc(sizeof(uint16_t));
-    *prt=ntohs(res.PORTUDP);
+    *prt=ntohs(resrep.PORTUDP);
     pthread_t th_notif;
     if(pthread_create(&th_notif,NULL,notif_recep,prt)!=0){
         perror("erreur thread notification");
@@ -192,8 +195,10 @@ int main() {
     send(s_grp,buf_reqgrp,taille_reqgrp,0);
 
     struct reponse_creer_groupe res_gp;
-    recv(s_grp, &res_gp, sizeof(struct reponse_creer_groupe), 0);
-
+    memset(&res_gp,0,sizeof(res_gp));
+    recv_securise(s_grp, &res_gp.TETE, 2);
+    recv_securise(s_grp, &res_gp.PORTMDIFF, 2);
+    recv_securise(s_grp, res_gp.IPMDADRR, 16);
     uint16_t entete_recue = ntohs(res_gp.TETE);
     uint16_t code_grp=entete_recue>>11;
     uint16_t id_groupe_cree=entete_recue & 0x07FF;
@@ -232,16 +237,18 @@ int main() {
                 continue;
             }
             int s_hist=socket(AF_INET6,SOCK_STREAM,0);
-            if(connect(s_hist,(struct sockaddr *)&adr_serv,sizeof(adr_serv))!=0) return 1;
+            if(connect(s_hist,(struct sockaddr *)&adr_serv,sizeof(adr_serv))!=0){ close(s_hist);
+            return 1;} 
             dmd_list_msg(s_hist,mon_id,id_grp_dmd);
             close(s_hist);
         }
         else if (strncmp(tampon, "/post ", 6) == 0) { 
             uint16_t idg;
-            int s_post=socket(AF_INET6,SOCK_STREAM,0);
-            connect(s_post,(struct sockaddr *) &adr_serv , sizeof(adr_serv));
+            int socks_post=socket(AF_INET6,SOCK_STREAM,0);
+            connect(socks_post,(struct sockaddr *) &adr_serv , sizeof(adr_serv));
             char msg_a_envoyer[512];
             if(sscanf(tampon+6, "%hu %511[^\n]", &idg, msg_a_envoyer)!=2){
+                close(socks_post);
                 printf("mauvaise commende/post <id_groupe> <message>\n");
                 continue;
                 
@@ -254,13 +261,13 @@ int main() {
             int taille_totale;
 
             prep_billet(idg, msg_a_envoyer, mon_id, buffer_billet, &taille_totale);
-            send_securise(s_post, buffer_billet, taille_totale);
+            send_securise(socks_post, buffer_billet, taille_totale);
 
             uint16_t rep_entete;
             uint16_t rep_numb;
 
-            if (recv_securise(s_post, &rep_entete, 2) > 0 ) {
-                if(recv_securise(s_post, &rep_numb, 2) > 0){
+            if (recv_securise(socks_post, &rep_entete, 2) > 0 ) {
+                if(recv_securise(socks_post, &rep_numb, 2) > 0){
 
                 
                 uint16_t entete = ntohs(rep_entete);
@@ -282,7 +289,7 @@ int main() {
             }
             }
 
-            close(s_post);
+            close(socks_post);
             }
             else if (strncmp(tampon, "/rep ", 5) == 0) {
             uint16_t id_g;
@@ -347,8 +354,8 @@ int main() {
             send(s_inv, buf, taille, 0);
 
             uint16_t entete_rep;
-            if (recv(s_inv, &entete_rep, 2, 0) <= 0) {
-                perror("erreur -> recv invitations");
+            if (recv_securise(s_inv, &entete_rep, 0) <= 0) {
+                perror("erreur -> recv_securise invitations");
                 close(s_inv);
                 continue;
             }
@@ -367,7 +374,7 @@ int main() {
 
             for (int i = 0; i < nb; i++) {
                 uint16_t ligne;
-                recv(s_inv, &ligne, 2, 0);
+                recv_securise(s_inv, &ligne, 2);
                 ligne = ntohs(ligne);
 
                 uint16_t id_g = ligne >> 5;
@@ -375,11 +382,11 @@ int main() {
 
                 char nom_groupe[256];
                 memset(nom_groupe, 0, sizeof(nom_groupe));
-                recv(s_inv, nom_groupe, len, 0);
+                recv_securise(s_inv, nom_groupe, len);
 
                 char nom_admin[11];
                 memset(nom_admin, 0, sizeof(nom_admin));
-                recv(s_inv, nom_admin, 10, 0);
+                recv_securise(s_inv, nom_admin, 10);
 
                 printf("- groupe %d : %s, admin : %s\n", id_g, nom_groupe, nom_admin);
             }
@@ -402,8 +409,9 @@ int main() {
             }
         }
 
-        int s_invite = socket(AF_INET6, SOCK_STREAM, 0);
-        if (connect(s_invite, (struct sockaddr *)&adr_serv, sizeof(adr_serv)) != 0) {
+        int sock_invite = socket(AF_INET6, SOCK_STREAM, 0);
+        if (connect(sock_invite, (struct sockaddr *)&adr_serv, sizeof(adr_serv)) != 0) {
+            close(sock_invite);
             perror("connect envoyer invitation");
             free(ids);
             continue;
@@ -415,17 +423,17 @@ int main() {
 
         int envoye=0;
         while(envoye< taille_totale){
-            int r = send(s_invite, buff+envoye, taille_totale-envoye, 0);
+            int r = send(sock_invite, buff+envoye, taille_totale-envoye, 0);
             if (r <= 0) break;
             envoye += r;
         }
 
         uint16_t rep;
-        recv(s_invite, &rep, 2, 0);
+        recv_securise(sock_invite, &rep, 2);
 
         free(ids);
         free(buff);
-        close(s_invite);
+        close(sock_invite);
         }else if (strncmp(tampon,"/repinvitation ",15)== 0) {
             
             uint16_t id_g;
@@ -498,8 +506,8 @@ int main() {
         send(sock, buf, taille, 0);
 
         uint16_t entete_rep;
-        if (recv(sock, &entete_rep, 2, 0) <= 0) {
-            perror("recv membres");
+        if (recv_securise(sock, &entete_rep, 2) <= 0) {
+            perror("recv_securise membres");
             close(sock);
             continue;
         }
@@ -521,7 +529,7 @@ int main() {
 
 
         uint16_t nb_bin;
-        recv(sock, &nb_bin, 2, 0);
+        recv_securise(sock, &nb_bin, 2);
         uint16_t nb = ntohs(nb_bin);
 
         printf("membres du groupe %d :\n", id_g);
@@ -529,8 +537,8 @@ int main() {
             uint16_t idlignz;
             char nom_tmp[11];
             memset(nom_tmp, 0, 11);
-            recv(sock, &idlignz,2, 0);
-            recv(sock,nom_tmp,10,0);
+            recv_securise(sock, &idlignz,2);
+            recv_securise(sock,nom_tmp,10);
             printf("- user %d : %s\n", ntohs(idlignz)>>5, nom_tmp);
         }
 

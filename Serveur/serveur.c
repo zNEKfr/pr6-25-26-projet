@@ -145,7 +145,7 @@ void *gestionClient(void *arg) {
     free(inf);
 
     uint16_t entete;
-    if (recv(sock_client, &entete, sizeof(uint16_t), 0) <= 0) {
+    if (recv_securise(sock_client, &entete, sizeof(uint16_t)) <= 0) {
         close(sock_client);
         return NULL;
     }
@@ -156,18 +156,18 @@ void *gestionClient(void *arg) {
         char nom[10];
         char cle[113];
 
-        if (recv(sock_client, nom, 10, 0) <= 0) {
+        if (recv_securise(sock_client, nom, 10) <= 0) {
             close(sock_client);
             return NULL;
         }
 
-        if (recv(sock_client, cle, 113, 0) <= 0) {
+        if (recv_securise(sock_client, cle, 113) <= 0) {
             close(sock_client);
             return NULL;
         }
         
         struct reponse_inscription res;
-        
+        memset(&res, 0, sizeof(res));
         pthread_mutex_lock(&verrou);
         uint16_t id =idFourni++;
         int idx=id-1000;
@@ -180,14 +180,16 @@ void *gestionClient(void *arg) {
         res.entete=htons((REP_INSCRIPTION<<11)|(id&0x07FF));
         res.PORTUDP = htons(portCli);
         memset(res.CLE, 0, 113);
-        send(sock_client, &res, sizeof(struct reponse_inscription), 0);
 
+        if (send_securise(sock_client, &res.entete, 2) <= 0) { close(sock_client); return NULL; }
+        if (send_securise(sock_client, &res.PORTUDP, 2) <= 0) { close(sock_client); return NULL; }
+        send_securise(sock_client, res.CLE, 113);
     } else if (code == REQ_CREER_GROUPE) {
     struct reponse_creer_groupe res_gp;
     char ip_tmp[40];
 
     uint16_t len_be;
-    if (recv(sock_client, &len_be, 2, 0) <= 0) {
+    if (recv_securise(sock_client, &len_be, 2) <= 0) {
         close(sock_client);
         return NULL;
     }
@@ -201,7 +203,7 @@ void *gestionClient(void *arg) {
     char nom_groupe[100];
     memset(nom_groupe, 0, sizeof(nom_groupe));
 
-    if (recv(sock_client, nom_groupe, len_nom, 0) <= 0) {
+    if (recv_securise(sock_client, nom_groupe, len_nom) <= 0) {
         close(sock_client);
         return NULL;
     }
@@ -233,7 +235,9 @@ void *gestionClient(void *arg) {
         memcpy(groupe->name, nom_groupe, len_nom);
         groupe->name[len_nom] = '\0';
 
-        send(sock_client, &res_gp, sizeof(res_gp), 0);
+        if (send_securise(sock_client, &res_gp.TETE, 2) <= 0) { close(sock_client); return NULL; }
+        if (send_securise(sock_client, &res_gp.PORTMDIFF, 2) <= 0) { close(sock_client); return NULL; }
+        if(send_securise(sock_client, res_gp.IPMDADRR, 16)<=0){close(sock_client); return NULL;};
         idgroupe++;
     }
         pthread_mutex_unlock(&verrou);
@@ -243,8 +247,8 @@ void *gestionClient(void *arg) {
         uint16_t ligne_idg;
         uint16_t len_be;
 
-        if (recv(sock_client, &ligne_idg, sizeof(uint16_t), 0) <= 0) return NULL;
-        if (recv(sock_client, &len_be, sizeof(uint16_t), 0) <= 0) return NULL;
+        if (recv_securise(sock_client, &ligne_idg, sizeof(uint16_t)) <= 0) return NULL;
+        if (recv_securise(sock_client, &len_be, sizeof(uint16_t)) <= 0) return NULL;
 
         ligne_idg = ntohs(ligne_idg);
         uint16_t id_g = ligne_idg >> 5;
@@ -258,7 +262,7 @@ void *gestionClient(void *arg) {
         int a_recevoir = (len < 511) ? len : 511; 
             if (idappartient(&grouptab[id_g], id_u)) {
         while (total_recu<a_recevoir) {
-            int r = recv(sock_client,msg+total_recu,a_recevoir-total_recu,0);
+            int r = recv_securise(sock_client,msg+total_recu,a_recevoir-total_recu);
             if (r <= 0) {
                 break; 
             }
@@ -295,16 +299,21 @@ void *gestionClient(void *arg) {
         uint16_t ligne_b;
         uint16_t len_be;
 
-        if (recv(sock_client, &ligne_g, 2, 0) <= 0) return NULL;
-        if (recv(sock_client, &ligne_b, 2, 0) <= 0) return NULL;
-        if (recv(sock_client, &len_be, 2, 0) <= 0) return NULL;
+        
+
+        if (recv_securise(sock_client, &ligne_g, 2) <= 0) return NULL;
+        if (recv_securise(sock_client, &ligne_b, 2) <= 0) return NULL;
+        if (recv_securise(sock_client, &len_be, 2) <= 0) return NULL;
 
         ligne_g = ntohs(ligne_g);
         ligne_b = ntohs(ligne_b);
 
         uint16_t id_g = ligne_g >> 5;
         uint16_t num_billet = ligne_b >> 5;
+        if (id_g < 100 &&idappartient(&grouptab[id_g], id_u)) {
 
+
+        
         uint16_t len = ntohs(len_be);
 
         char texte[512];
@@ -313,12 +322,10 @@ void *gestionClient(void *arg) {
         int total = 0;
 
         while (total < len && total < 511) {
-            int r = recv(sock_client, texte + total, len - total, 0);
-
+            int r = recv_securise(sock_client, texte + total, len - total);
             if (r <= 0) {
                 break;
             }
-
             total += r;
         }
 
@@ -335,12 +342,13 @@ void *gestionClient(void *arg) {
         }
 
         struct MessageStocke *m = malloc(sizeof(struct MessageStocke));
+        memset(m, 0, sizeof(struct MessageStocke));
 
-        m->idAuteur = id_u;
-        m->idGroupe = id_g;
-        m->indiceMessage = num_billet;
-        m->indiceReponse = num_rep;
-        m->longueur = total;
+        m->idAuteur=id_u;
+        m->idGroupe=id_g;
+        m->indiceMessage=num_billet;
+        m->indiceReponse=num_rep;
+        m->longueur=total;
 
         memcpy(m->texte, texte, total);
         m->texte[total] = '\0';
@@ -360,7 +368,7 @@ void *gestionClient(void *arg) {
 
         send_securise(sock_client, rep, 4);
 
-        pthread_mutex_unlock(&verrou);
+        pthread_mutex_unlock(&verrou);}
        }
        
        
@@ -451,7 +459,7 @@ void *gestionClient(void *arg) {
     uint16_t ligne2, id_g, nbid;
     int verif = 0;
 
-    if (recv(sock_client, &ligne2, 2, 0) < 2) return NULL;
+    if (recv_securise(sock_client, &ligne2, 2) < 2) return NULL;
 
     ligne2 = ntohs(ligne2);
     id_g = (ligne2 >> 5) & 0x7FF;
@@ -485,7 +493,7 @@ void *gestionClient(void *arg) {
     else {
         for (int j = 0; j < nbid; j++) {
             uint16_t val_invit;
-            recv(sock_client, &val_invit, 2, 0);
+            recv_securise(sock_client, &val_invit, 2);
             uint16_t id_invite = ntohs(val_invit) >> 5;
             if (g->id == id_g && g->idadmin == id_admin) {
                 if (g->nb_idattente < 100) {
@@ -507,7 +515,7 @@ void *gestionClient(void *arg) {
             uint16_t id_user = entete & 0x07FF;
             uint16_t ligne2;
 
-            if (recv(sock_client, &ligne2, 2, 0) < 2) {
+            if (recv_securise(sock_client, &ligne2, 2) < 2) {
                 close(sock_client);
                 return NULL;
             }
