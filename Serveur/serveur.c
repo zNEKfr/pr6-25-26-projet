@@ -82,10 +82,9 @@ void envoyer_notif_accept(uint16_t id_groupe, uint16_t id_user) {
 
     inet_pton(AF_INET6, ipmadr, &dest.sin6_addr);
 
-    uint16_t paquet[2];
+    uint16_t paquet[1];
 
-    paquet[0] = htons((20 << 11) | (id_groupe & 0x07FF)); 
-    paquet[1] = htons((id_user & 0x07FF) << 5); 
+    paquet[0] = htons((REP_NOTIF_QUIT << 11) | (id_groupe & 0x07FF)); 
 
     sendto(s_udp, paquet, sizeof(paquet), 0,
            (struct sockaddr *)&dest, sizeof(dest));
@@ -357,6 +356,17 @@ void *gestionClient(void *arg) {
 
         g->messages[g->nbmessage] = m;
         g->nbmessage++;
+
+        uint16_t auteur_billet = 0;
+        for (int i = 0; i < g->nbmessage; i++) {
+            if (g->messages[i]->indiceMessage == num_billet && g->messages[i]->indiceReponse == 0) {
+                auteur_billet = g->messages[i]->idAuteur;
+                break;
+            }
+        }
+        if (auteur_billet != 0 && auteur_billet != id_u) {
+            notif_recup(auteur_billet, id_g);
+        }
 
         envoyer_notif_billet(id_g);
 

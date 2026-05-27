@@ -44,17 +44,15 @@ void *ecouter_notif(void *arg) {
                 if (code == REP_NOTIF_BILLET) {
                     printf("\n nv billet a été posté dans le groupe %d !\n", id_g);
                 } 
-                else if (code == REP_NOTIF_ACCEPT_INVIT && r >= 4) {
-                    uint16_t id_user = ntohs(paquet[1]) >> 5;
-                    printf("\n %d a rejoint le groupe %d !\n", id_user, id_g);
-                }
-                else if (code == REP_NOTIF_QUIT && r >= 4) {
-                    uint16_t id_user = ntohs(paquet[1]) >> 5;
-                    printf("\n %d a quitte le groupe %d !\n", id_user, id_g);
-                }
                 else if (code == REP_NOTIF_FERMETURE) {
                     printf("\n le groupe %d a été fermé par son admin !\n", id_g);
             }
+                else if (code == REP_NOTIF_ACCEPT_INVIT) {
+                printf("\n un  utilisateur rejoint ce groupe %d !\n", id_g);
+                }
+                else if (code == REP_NOTIF_QUIT) {
+                    printf("\nun utilisateur a quitte ce groupe %d !\n", id_g);
+                }
         }  
     }
     return NULL;
