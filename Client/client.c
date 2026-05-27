@@ -85,14 +85,16 @@ void *notif_recep(void *arg){
         }else if(code==REP_NOTIF_RECUP){
             printf("\n(******* notification *******) utilisateur a récupéré votre billet dans le groupe %d\n",idg);
         }
-    }
+    }    
     return NULL;
 }
 
-void dmd_list_msg(int fd, uint16_t id_u , uint16_t id_g){
+void dmd_list_msg(int fd, uint16_t id_u, uint16_t id_g, uint16_t numb, uint16_t numr){
     uint16_t entete = htons((REQ_LISTE_BILLET << 11) | (id_u & 0x07FF)); // 5 bits de code et 11 pr les bits de id_utilisateur
     uint16_t id_utilisateur = htons((id_g&0x07FF)<<5);
-    uint16_t num_bil_num_reponse = htons(0); // 0 pour avoir tout l'historique
+    uint16_t num_bil_num_reponse = htons((numb<<5) | (numr & 0x1F));   // à partir de (n,r) avec  r dans 0 1
+
+
  
 
     uint8_t req[6]; 
@@ -182,7 +184,11 @@ int main() {
     }
 
     int s_grp = socket(AF_INET6, SOCK_STREAM, 0);
-    connect(s_grp, (struct sockaddr *)&adr_serv, sizeof(adr_serv));
+    if (connect(s_grp, (struct sockaddr *)&adr_serv, sizeof(adr_serv)) != 0) {
+        perror("connect creer groupe");
+        close(s_grp);
+        return 1;
+    }
 
     char nom_grp[256];
     printf("entrez le nom de votre groupe : ");
@@ -232,20 +238,29 @@ int main() {
         } 
         else if (strncmp(tampon, "/hist ",6) == 0) {
             uint16_t id_grp_dmd;
-            if(sscanf(tampon+6,"%hu",&id_grp_dmd)!=1){
-                printf("/hist <id_groupe>\n");
+            uint16_t numb = 0;
+            uint16_t numr = 0;
+            int lus = sscanf(tampon+6,"%hu %hu %hu", &id_grp_dmd, &numb, &numr);
+            if(lus < 1){
+                printf("/hist doit suivrre la struicture suivante <id_groupe> [numb] [numr]\n");
                 continue;
             }
             int s_hist=socket(AF_INET6,SOCK_STREAM,0);
-            if(connect(s_hist,(struct sockaddr *)&adr_serv,sizeof(adr_serv))!=0){ close(s_hist);
-            return 1;} 
-            dmd_list_msg(s_hist,mon_id,id_grp_dmd);
+            if(connect(s_hist,(struct sockaddr *)&adr_serv,sizeof(adr_serv))!=0){ 
+                close(s_hist);
+                continue;
+            } 
+            dmd_list_msg(s_hist, mon_id, id_grp_dmd, numb, numr);
             close(s_hist);
         }
         else if (strncmp(tampon, "/post ", 6) == 0) { 
             uint16_t idg;
             int socks_post=socket(AF_INET6,SOCK_STREAM,0);
-            connect(socks_post,(struct sockaddr *) &adr_serv , sizeof(adr_serv));
+            if (connect(socks_post,(struct sockaddr *) &adr_serv , sizeof(adr_serv)) != 0) {
+                perror("connect post disfonctionnel");
+                close(socks_post);
+                continue;
+            }
             char msg_a_envoyer[512];
             if(sscanf(tampon+6, "%hu %511[^\n]", &idg, msg_a_envoyer)!=2){
                 close(socks_post);
@@ -343,7 +358,7 @@ int main() {
         else if (strcmp(tampon, "/invit") == 0) { // dmd invit
             int s_inv = socket(AF_INET6, SOCK_STREAM, 0);
             if (connect(s_inv, (struct sockaddr *)&adr_serv, sizeof(adr_serv)) != 0) {
-                perror("connect invitations");
+                perror("connect invitations dysfonctionels");
                 continue;
             }
 
@@ -355,7 +370,7 @@ int main() {
 
             uint16_t entete_rep;
             if (recv_securise(s_inv, &entete_rep, 2) <= 0) {
-                perror("erreur -> recv_securise invitations");
+                perror("erreur de -> recv_securise invitations");
                 close(s_inv);
                 continue;
             }
