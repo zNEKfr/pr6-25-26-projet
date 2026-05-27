@@ -38,12 +38,14 @@ void envoyer_notif_billet(uint16_t id_groupe) {
     struct sockaddr_in6 dest;
     memset(&dest, 0, sizeof(dest));
     dest.sin6_family = AF_INET6;
-    dest.sin6_port = htons(555);
+    dest.sin6_port = htons(5555);
     inet_pton(AF_INET6, ipmadr, &dest.sin6_addr);
 
     uint16_t paquet = htons((REP_NOTIF_BILLET << 11) | (id_groupe & 0x07FF));
-    sendto(s_udp, &paquet, sizeof(paquet), 0, (struct sockaddr *)&dest, sizeof(dest));
-    close(s_udp);
+    if (sendto(s_udp, &paquet, sizeof(paquet), 0, (struct sockaddr *)&dest, sizeof(dest)) < 0) {
+        perror("sendto multicast");
+    }   
+ close(s_udp);
 }
 void envoyer_notif_accept(uint16_t id_groupe, uint16_t id_user) {
     int s_udp = socket(AF_INET6, SOCK_DGRAM, 0);
@@ -54,7 +56,7 @@ void envoyer_notif_accept(uint16_t id_groupe, uint16_t id_user) {
     struct sockaddr_in6 dest;
     memset(&dest, 0, sizeof(dest));
     dest.sin6_family = AF_INET6;
-    dest.sin6_port = htons(555);
+    dest.sin6_port = htons(5555);
     inet_pton(AF_INET6, ipmadr, &dest.sin6_addr);
 
     uint16_t paquet[2];
@@ -76,7 +78,7 @@ void envoyer_notif_accept(uint16_t id_groupe, uint16_t id_user) {
     struct sockaddr_in6 dest;
     memset(&dest, 0, sizeof(dest));
     dest.sin6_family = AF_INET6;
-    dest.sin6_port = htons(555);
+    dest.sin6_port = htons(5555);
 
     inet_pton(AF_INET6, ipmadr, &dest.sin6_addr);
 
@@ -99,7 +101,7 @@ void envoie_notif_fermeture(uint16_t id_groupe) {
     struct sockaddr_in6 dest;
     memset(&dest, 0, sizeof(dest));
     dest.sin6_family = AF_INET6;
-    dest.sin6_port = htons(555);
+    dest.sin6_port = htons(5555);
     inet_pton(AF_INET6, ipmadr, &dest.sin6_addr);
 
     uint16_t paquet = htons((REP_NOTIF_FERMETURE << 11) | (id_groupe & 0x07FF));
@@ -216,7 +218,7 @@ void *gestionClient(void *arg) {
         struct Groupe *groupe = &grouptab[idgroupe];
 
         res_gp.TETE = htons((REP_CREER_GROUPE << 11) | (idgroupe & 0x07FF));
-        res_gp.PORTMDIFF = htons(555);
+        res_gp.PORTMDIFF = htons(5555);
 
         sprintf(ip_tmp, "ff02::%x", idgroupe);
         inet_pton(AF_INET6, ip_tmp, res_gp.IPMDADRR);
@@ -558,7 +560,7 @@ void *gestionClient(void *arg) {
                             uint16_t l1 = htons((REP_REPONDRE_INVITATION << 11) | (id_g & 0x07FF));
                             memcpy(buf_rep +pointeur, &l1, 2);
                             pointeur+= 2;
-                            uint16_t port_md=htons(555);
+                            uint16_t port_md=htons(5555);
                             memcpy(buf_rep+pointeur, &port_md, 2);
                             pointeur+= 2;
                             memcpy(buf_rep+ pointeur,g->addrmulti, 16);

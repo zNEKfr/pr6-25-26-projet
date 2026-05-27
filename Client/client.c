@@ -21,14 +21,16 @@ void *ecouter_notif(void *arg) {
 
         int actif = 1;
         setsockopt(sock_udp, SOL_SOCKET, SO_REUSEADDR, &actif, sizeof(actif));
-        bind(sock_udp, (struct sockaddr *)&adr_udp, sizeof(adr_udp));
-
+        if (bind(sock_udp, (struct sockaddr *)&adr_udp, sizeof(adr_udp)) < 0) {
+            perror("bind multicast");
+        }
         struct ipv6_mreq groupe_mcast;
         memset(&groupe_mcast,0,sizeof(groupe_mcast));
         memcpy(&groupe_mcast.ipv6mr_multiaddr, config.addr, 16);    
         groupe_mcast.ipv6mr_interface = 0; 
-        setsockopt(sock_udp, IPPROTO_IPV6, IPV6_JOIN_GROUP, &groupe_mcast, sizeof(groupe_mcast));
-
+        if (setsockopt(sock_udp, IPPROTO_IPV6, IPV6_JOIN_GROUP, &groupe_mcast, sizeof(groupe_mcast)) < 0) {
+            perror("IPV6_JOIN_GROUP");
+        }
         while (1) {
             uint16_t paquet[2] = {0};
 
@@ -477,6 +479,12 @@ int main() {
                     recv_securise(s_rep, nom, 10);
                     printf("  -user %d :%s\n",ntohs(id_bin)>>5,nom);
                 }
+                struct notif_config *confignotification = malloc(sizeof(struct notif_config));
+                memset(confignotification, 0, sizeof(struct notif_config ));
+                confignotification->port = ntohs(port_multi);
+                memcpy(confignotification->addr, ip_multi, 16);
+                pthread_t thread_notif;
+                pthread_create(&thread_notif, NULL, ecouter_notif, confignotification);
             } else if (code_rep == REP_INVITER_UTILISATEUR) {
                 printf("réponse enregistree\n");
             } else {
