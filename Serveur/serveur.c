@@ -606,7 +606,7 @@ void *gestionClient(void *arg) {
 
                         if (id_user == g->idadmin) {
                             envoie_notif_fermeture(id_g);
-                            g->id = 0;
+                            g->id = (uint16_t)-1;
                             g->nb_iduser = 0;
                             g->nb_idattente = 0;
                             g->nbmessage = 0;
@@ -706,13 +706,20 @@ void *gestionClient(void *arg) {
 
 
 int main() {
-
     int sock_ecoute = socket(AF_INET6, SOCK_STREAM, 0);
+
     struct sockaddr_in6 adr_serv;
     memset(&adr_serv, 0, sizeof(adr_serv));
+    
     adr_serv.sin6_family = AF_INET6;
+    
+    
     adr_serv.sin6_port = htons(7777);
     adr_serv.sin6_addr = in6addr_any;
+    
+    int yes = 1;
+        setsockopt(sock_ecoute, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
+
 
     bind(sock_ecoute, (struct sockaddr *)&adr_serv, sizeof(adr_serv));
     listen(sock_ecoute, 5);
