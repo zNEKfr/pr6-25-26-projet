@@ -388,7 +388,7 @@ void *gestionClient(void *arg) {
         extraire_demande_liste(entete, reste_requete, &id_u, &id_g, &numb, &numr);
        if (!idappartient(&grouptab[id_g], id_u)) {
             uint16_t err = htons(REP_ERREUR << 11);
-            send(sock_client, &err, 2, 0);
+            send_securise(sock_client, &err, 2);
         }
         else{
         pthread_mutex_lock(&verrou);
@@ -403,7 +403,7 @@ void *gestionClient(void *arg) {
         prep_envoie_listebillet(id_g, (uint16_t)nb_reels_de_caractère, resultats, buffer_rep, &taille_paquet);
         pthread_mutex_unlock(&verrou);
         while (total_envoye < taille_paquet) {
-            int r = send(sock_client, buffer_rep + total_envoye, taille_paquet - total_envoye, 0);
+            int r = send_securise(sock_client, buffer_rep + total_envoye, taille_paquet - total_envoye);
             if (r <= 0) break;
             total_envoye += r;
         }}
@@ -452,7 +452,7 @@ void *gestionClient(void *arg) {
     uint16_t entete_rep = htons((REP_LISTE_INVITATIONS << 11) | (nb & 0x07FF));
     memcpy(buffer_rep, &entete_rep, 2);
 
-    send(sock_client, buffer_rep, pos, 0);
+    send_securise(sock_client, buffer_rep, pos);
     }
     else if (code == (REQ_INVITER_UTILISATEUR)) {
     uint16_t id_admin = entete & 0x7FF; 
@@ -486,7 +486,7 @@ void *gestionClient(void *arg) {
     }else if(!verif_admin(g, id_admin)){
         
         uint16_t err=htons(REP_ERREUR << 11);
-        send(sock_client,&err,2, 0);
+        send_securise(sock_client,&err,2);
         pthread_mutex_unlock(&verrou);
         close(sock_client);
         return NULL;} 
@@ -510,7 +510,7 @@ void *gestionClient(void *arg) {
     pthread_mutex_unlock(&verrou);
 
     uint16_t entete_rep = htons((REP_INVITER_UTILISATEUR << 11));
-    send(sock_client, &entete_rep, 2, 0);
+    send_securise(sock_client, &entete_rep, 2);
         }else if (code == REQ_REPONDRE_INVITATION) {
             uint16_t id_user = entete & 0x07FF;
             uint16_t ligne2;
@@ -601,7 +601,7 @@ void *gestionClient(void *arg) {
                         }
                         if (!idappartient(&grouptab[id_g], id_user)) {
                             uint16_t err = htons(REP_ERREUR << 11);
-                            send(sock_client, &err, 2, 0);
+                            send_securise(sock_client, &err, 2);
                         } 
                         else{
                             int pos2 =-1;
@@ -645,12 +645,12 @@ void *gestionClient(void *arg) {
         
         if (id_g >=idgroupe) {
             uint16_t err =htons(REP_ERREUR << 11);
-            send(sock_client,&err,2,0);
+            send_securise(sock_client,&err,2);
         } else {
             struct Groupe *g = &grouptab[id_g];
             if (!idappartient(&grouptab[id_g], id_u)) {
                 uint16_t err = htons(REP_ERREUR << 11);
-                send(sock_client, &err, 2, 0);
+                send_securise(sock_client, &err, 2);
             } 
             else{
                  uint16_t entete_rep =htons((REP_LISTE_MEMBRES<<11)|(id_g&0x07FF));
@@ -672,7 +672,7 @@ void *gestionClient(void *arg) {
                 memcpy(buf_mem+pos, nom_tmp, 10);
                 pos+=10;
             }
-            send(sock_client, buf_mem, taille_rep, 0);
+            send_securise(sock_client, buf_mem, taille_rep);
             free(buf_mem);
 
             }
@@ -682,7 +682,7 @@ void *gestionClient(void *arg) {
     
      else {
         uint16_t msg_err=htons(REP_ERREUR<<11);
-        send(sock_client,&msg_err,sizeof(msg_err),0);
+        send_securise(sock_client,&msg_err,sizeof(msg_err));
         printf("requête invalide, code erreur 31!\n");
     }
     

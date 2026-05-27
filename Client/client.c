@@ -99,7 +99,7 @@ void dmd_list_msg(int fd, uint16_t id_u , uint16_t id_g){
     memcpy(req, &entete, 2);
     memcpy(req + 2, &id_utilisateur, 2);
     memcpy(req + 4, &num_bil_num_reponse, 2);
-    send(fd, req, 6, 0);
+    send_securise(fd, req, 6);
 
     uint16_t rep_entete; // recoit code 17 
     uint16_t nb_msg_bin;// recoit le nb de msg en format binaire
@@ -151,7 +151,7 @@ int main() {
     uint8_t req[125];
     ssize_t taille_req;
     req_inscription(ma_req, req, &taille_req);
-    send(inscr, req, taille_req, 0);
+    send_securise(inscr, req, taille_req);
    
     struct reponse_inscription resrep;
     memset(&resrep, 0, sizeof(resrep));
@@ -192,7 +192,7 @@ int main() {
     uint8_t buf_reqgrp[512];
     int taille_reqgrp;
     prep_creer_groupe(mon_id,nom_grp,buf_reqgrp,&taille_reqgrp);
-    send(s_grp,buf_reqgrp,taille_reqgrp,0);
+    send_securise(s_grp,buf_reqgrp,taille_reqgrp);
 
     struct reponse_creer_groupe res_gp;
     memset(&res_gp,0,sizeof(res_gp));
@@ -255,7 +255,7 @@ int main() {
             }
             //struct auth badge;
             //prep_authentification(&badge, mon_id); 
-            //send(s_poste, &badge, sizeof(struct auth), 0);
+            //send_securisee(s_poste, &badge, sizeof(struct auth), 0);
                         
             uint8_t buffer_billet[1000];
             int taille_totale;
@@ -351,7 +351,7 @@ int main() {
             int taille = 0;
 
             prep_demande_invitations(mon_id, buf, &taille); // dmd des invitations
-            send(s_inv, buf, taille, 0);
+            send_securise(s_inv, buf, taille);
 
             uint16_t entete_rep;
             if (recv_securise(s_inv, &entete_rep, 0) <= 0) {
@@ -423,7 +423,7 @@ int main() {
 
         int envoye=0;
         while(envoye< taille_totale){
-            int r = send(sock_invite, buff+envoye, taille_totale-envoye, 0);
+            int r = send_securise(sock_invite, buff+envoye, taille_totale-envoye);
             if (r <= 0) break;
             envoye += r;
         }
@@ -503,7 +503,7 @@ int main() {
         int taille = 0;
 
         prep_demande_membres(mon_id, id_g, buf, &taille);
-        send(sock, buf, taille, 0);
+        send_securise(sock, buf, taille);
 
         uint16_t entete_rep;
         if (recv_securise(sock, &entete_rep, 2) <= 0) {
