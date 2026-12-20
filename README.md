@@ -1,93 +1,58 @@
-# pr6-25-26-projet
+# Paroles — IPv6 client/server group messaging in C
 
+Team project for the **Network Programming** course (PR6), Bachelor's in Computer Science (L3), Université Paris Cité, 2025–2026.
 
+**Paroles** is a client/server protocol for group discussions. Users register with a server, create groups, invite other users, and post messages (and replies) on each group's thread. The server pushes real-time notifications to group members over **IPv6 multicast** and to individual users over **UDP**.
 
-## Getting started
+## Features
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+- **Registration**: the server assigns each user a unique ID and a UDP port for notifications.
+- **Groups**: create a group (the creator becomes its admin), invite users, accept or decline invitations, leave a group. When the admin leaves, the group is closed.
+- **Messaging**: post messages on a group's thread, reply to a message, and fetch every message and reply posted since a given point, in the order the server received them.
+- **Notifications**:
+  - multicast to all group members (new message, member joined, member left, group closed);
+  - unicast UDP to a single user (new invitation, one of your messages was read).
+- **Error handling**: the server rejects unknown users, malformed requests, and requests about groups the user does not belong to (error code 31).
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+## Technical highlights
 
-## Add your files
+- Written in **C**, using the POSIX sockets API, **IPv6 only** (`AF_INET6`).
+- **Binary protocol**: hand-encoded headers in network byte order (big-endian), with a 5-bit request code and an 11-bit ID packed into 16 bits.
+- **Concurrent server**: one thread per client connection (`pthread`), with shared state protected by a mutex.
+- **Three transport channels**: TCP for requests, UDP for notifications to one user, and IPv6 multicast (`IPV6_JOIN_GROUP`) for group notifications.
 
-* [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## Project structure
 
 ```
-cd existing_repo
-git remote add origin https://moule.informatique.univ-paris-diderot.fr/ayachin/pr6-25-26-projet.git
-git branch -M main
-git push -uf origin main
+.
+├── Makefile
+├── protocole.c / protocole.h   # Message formats and shared helpers (client + server)
+├── Serveur/
+│   ├── serveur.c               # TCP server, one thread per client, notifications
+│   ├── Groupe.c                # Groups, members and invitations
+│   └── historique.c            # Message thread and history of each group
+└── Client/
+    └── client.c                # Interactive client and notification listener
 ```
 
-## Integrate with your tools
+## Build and run
 
-* [Set up project integrations](https://moule.informatique.univ-paris-diderot.fr/ayachin/pr6-25-26-projet/-/settings/integrations)
+Requirements: `gcc`, `make` and a POSIX system (Linux or macOS) with IPv6 enabled.
 
-## Collaborate with your team
+```bash
+make            # builds ./serveur and ./client
+./serveur       # listens on port 7777 (IPv6)
+./client        # in another terminal, connects to [::1]:7777
+```
 
-* [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+Start several clients in separate terminals to simulate several users. `make clean` removes the binaries.
 
-## Test and Deploy
+## Status
 
-Use the built-in continuous integration in GitLab.
+- Implemented: the full protocol over TCP, UDP and multicast.
+- Not implemented: the security layer described in the specification (TLS with OpenSSL and Ed25519 request signatures).
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+## Team
 
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Team project by three students: Nadia Ayachi, Melissa Boukais and Kenz Bounzou.
+Original repository hosted on the university's GitLab.
